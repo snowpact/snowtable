@@ -11,7 +11,7 @@ export interface DemoConfig {
   customTopbarOrder: boolean;
   enableSubHeader: boolean;
   enableBulkActions: boolean;
-  enableViewToggle: boolean;
+  enableResponsive: boolean;
   actionsMode: 'hover' | 'visible';
   mobilePreview: boolean;
 }

@@ -723,7 +723,7 @@ const columns: SnowColumnConfig<User>[] = [
 | `defaultSortOrder`          | `'asc' \| 'desc'`       | `'asc'`  | Initial sort direction          |
 | `className`                 | `string`                 | -        | CSS class on root wrapper (scoped theming) |
 | `subHeader`                 | `(ctx) => Partial<Record<keyof T, ReactNode>>` | -        | Row under the header (subtotals) — see [Sub-header row](#sub-header-subtotals-row) |
-| `enableViewToggle`          | `boolean`               | `false`  | On narrow tables, a button to switch cards / table — see [Cards or table on narrow screens](#cards-or-table-on-narrow-screens-enableviewtoggle) |
+| `enableResponsive`          | `boolean`               | `true`   | Default view of a narrow table: cards (`true`) or plain table (`false`); the user can switch — see [Cards or table on narrow screens](#cards-or-table-on-narrow-screens) |
 | `actionsMode`               | `'hover' \| 'visible'` | `'hover'` | Actions display: `'hover'` (pinned, revealed on hover, reserves no width) or `'visible'` (normal column) |
 
 ### SnowServerDataTable Props
@@ -816,31 +816,29 @@ Pass **`actionsMode="visible"`** for a normal, visible actions column:
 Styling hooks: `.snow-sticky-actions` (added to the scroll wrapper in `'hover'` mode) and
 `.snow-table-actions-cell` (on the actions column's cells).
 
-## Cards or table on narrow screens (`enableViewToggle`)
+## Cards or table on narrow screens
 
-Below 640px of table width, a responsive table shows each row as a card. Cards read well but hide
-the columns' alignment; some users would rather keep the table and scroll it sideways.
-`enableViewToggle` gives them the choice:
+Below 640px of table width, each row is shown as a card. Cards read well but hide the columns'
+alignment, and some users would rather keep the table and scroll it sideways. So the choice is
+theirs: on a narrow table, the top bar has a button that switches between the cards and the plain
+table.
+
+- `enableResponsive` sets the **default view** of a narrow table: cards (`true`, the default) or the
+  plain table (`false`).
+- The user's choice wins over that default. It is remembered in `localStorage`
+  (`snowtable-mobile-view`), once per browser and for every table, and tables on the same page
+  follow it at once.
+- The button sits after the column configuration and is hidden by CSS from 640px, where the table
+  layout is used anyway. A table without a top bar gets no button. With a custom `renderTopbar`,
+  place the `viewToggle` element yourself.
+- In table view, the actions column is a normal column and the table scrolls horizontally.
 
 ```tsx
-<SnowClientDataTable
-  queryKey={['users']}
-  columnConfig={columns}
-  fetchAllItemsEndpoint={fetchUsers}
-  enableViewToggle
-/>
+<SnowClientDataTable enableResponsive={false} {...props} />  {/* narrow screens start with the table */}
 ```
 
-- A button appears in the top bar, after the column configuration, **only while the table is narrow**
-  (it is hidden by CSS from 640px, where the table layout is used anyway).
-- It switches between the cards and the plain table, which then behaves as `enableResponsive={false}`:
-  horizontal scroll, a normal actions column.
-- The choice is remembered in `localStorage` (`snowtable-mobile-view`), once per browser and for every
-  table, so a user who prefers the table gets it everywhere.
-- No effect with `enableResponsive={false}`. With a custom `renderTopbar`, place the `viewToggle`
-  element yourself.
-
-Styling hook: `.snow-view-toggle`. Labels: `dataTable.showAsTable`, `dataTable.showAsCards`.
+Styling hook: `.snow-view-toggle` (set `display: none` to remove the button). Labels:
+`dataTable.showAsTable`, `dataTable.showAsCards`.
 
 ## License
 

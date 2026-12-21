@@ -65,7 +65,7 @@ export type TopbarElements = {
   filtersToggle: ReactNode;
   /** Column visibility configuration button. `null` if disabled. */
   columnConfiguration: ReactNode;
-  /** Cards / table switch, visible on narrow tables only. `null` without `enableViewToggle`. */
+  /** Cards / table switch. Always provided; hidden by CSS unless the table is narrow. */
   viewToggle: ReactNode;
 };
 
@@ -124,9 +124,8 @@ export type DataTableProps<T extends object> = {
   enableElementLabel?: boolean;
   enablePagination?: boolean;
   paginationSizes?: number[];
+  /** Default view of a narrow table (cards when `true`); the user's own choice wins. */
   enableResponsive?: boolean;
-  /** Button, on narrow tables only, to switch between the responsive cards and the plain table. */
-  enableViewToggle?: boolean;
   /**
    * How the actions column is displayed:
    * - `'hover'` (default): pinned to the right edge and revealed on row hover (no reserved
@@ -221,7 +220,6 @@ export function DataTable<Data extends object>({
   enablePagination = true,
   paginationSizes,
   enableResponsive: enableResponsiveProp = true,
-  enableViewToggle = false,
   actionsMode = 'hover',
   texts,
   // Row selection
@@ -246,10 +244,9 @@ export function DataTable<Data extends object>({
   const [internalColumnVisibility, setInternalColumnVisibility] = useState<VisibilityState>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // The user may prefer the plain table on a narrow screen: it then behaves as a non-responsive table.
-  const hasViewToggle = enableViewToggle && enableResponsiveProp;
-  const [mobileView, toggleMobileView] = useMobileView();
-  const enableResponsive = enableResponsiveProp && !(hasViewToggle && mobileView === 'table');
+  // `enableResponsive` only sets the default view of a narrow table: the user's choice wins.
+  const [mobileView, toggleMobileView] = useMobileView(enableResponsiveProp ? 'cards' : 'table');
+  const enableResponsive = mobileView === 'cards';
 
   // Effective values (external prop OR internal state)
   const pagination = externalPagination ?? internalPagination;
@@ -415,7 +412,6 @@ export function DataTable<Data extends object>({
     displayTotalNumber ||
     (filters && filters.length > 0) ||
     enableColumnConfiguration ||
-    hasViewToggle ||
     !!renderTopbar;
 
   // For client-side, get count from current page rows; for manual mode, just use data length
@@ -496,7 +492,7 @@ export function DataTable<Data extends object>({
     columnConfiguration: enableColumnConfiguration ? (
       <ColumnConfiguration table={table} cookieSuffix={columnConfigCookieSuffix} />
     ) : null,
-    viewToggle: hasViewToggle ? <ViewToggle view={mobileView} onToggle={toggleMobileView} /> : null,
+    viewToggle: <ViewToggle view={mobileView} onToggle={toggleMobileView} />,
   };
 
   // Signature of the visible columns (ids + order). Passed to every memoized TableRow so a
