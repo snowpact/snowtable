@@ -38,6 +38,8 @@ jsdom has no layout/paint, so `reactMs`/`wallMs` are JS-reconciliation only.
 - **B1** `activeRowId` switch, 25 rows — selection lever.
 - **B2** global filter change, 500 rows — row set genuinely changes (memo can't help).
 - **B3** next page — different rows (memo can't help).
+- **C1** toggle one row checkbox, 500 rows with `bulkActions` — only that row re-renders.
+- **C2** select all, 25 rows — every row of the page re-renders once.
 - **S1/S2** unstable vs stable `columns` ref — cost of passing inline `columns`/`data`.
 
 `perf/results/` is gitignored (generated; timings are machine-specific).

@@ -13,13 +13,15 @@
  */
 
 import { afterAll, describe, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { DataTable } from '../src/core/DataTable';
-import { Measured, makeColumns, makeRows, measure, report, type PerfResult } from './harness';
+import type { BulkAction } from '../src/types';
+import { Measured, makeColumns, makeRows, measure, report, type PerfResult, type PerfRow } from './harness';
 
 const COLS = 6;
 const results: PerfResult[] = [];
+const BULK_ACTIONS: BulkAction<PerfRow>[] = [{ type: 'click', icon: () => null, label: 'Export', onClick: () => {} }];
 
 describe('SnowTable perf', () => {
   afterAll(() => report(results));
@@ -105,6 +107,36 @@ describe('SnowTable perf', () => {
     const { rerender } = render(tree(0));
     const m = measure(() => rerender(tree(1)));
     results.push({ scenario: 'B3 next page, pageSize 25', rows: ROWS, cols: COLS, ...m });
+  });
+
+  // --- Row selection (bulkActions) -------------------------------------------
+
+  it('C1 — toggle one row checkbox, 500 rows (only that row re-renders)', () => {
+    const ROWS = 500;
+    const data = makeRows(ROWS, COLS);
+    const columns = makeColumns(COLS);
+    render(
+      <Measured>
+        <DataTable data={data} columns={columns} enablePagination={false} bulkActions={BULK_ACTIONS} />
+      </Measured>
+    );
+    const checkbox = screen.getByTestId('datatable-select-row-250');
+    const m = measure(() => fireEvent.click(checkbox));
+    results.push({ scenario: 'C1 toggle one row, 500 rows', rows: ROWS, cols: COLS, ...m });
+  });
+
+  it('C2 — select all, 25 rows', () => {
+    const ROWS = 25;
+    const data = makeRows(ROWS, COLS);
+    const columns = makeColumns(COLS);
+    render(
+      <Measured>
+        <DataTable data={data} columns={columns} enablePagination={false} bulkActions={BULK_ACTIONS} />
+      </Measured>
+    );
+    const checkbox = screen.getByTestId('datatable-select-all');
+    const m = measure(() => fireEvent.click(checkbox));
+    results.push({ scenario: 'C2 select all, 25 rows', rows: ROWS, cols: COLS, ...m });
   });
 
   // --- Referential stability -------------------------------------------------
