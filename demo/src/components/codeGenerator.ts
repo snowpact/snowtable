@@ -96,6 +96,24 @@ export function generateTableCode(config: DemoConfig): string {
   if (config.enableSubHeader) {
     props.push(`subHeader={({ rows }) => ({ teamSize: \`Total : \${rows.reduce((sum, u) => sum + u.teamSize, 0)}\` })}`);
   }
+  if (config.enableBulkActions) {
+    props.push(`bulkActions={[
+    {
+      type: 'endpoint',
+      icon: Trash,
+      label: 'Delete',
+      className: 'text-red-500',
+      endpoint: (users) => deleteUsers(users.map(u => u.id)),
+      withConfirm: (users) => window.confirm(\`Delete \${users.length} users?\`),
+    },
+    {
+      type: 'click',
+      icon: Mail,
+      label: 'Send email',
+      onClick: (users) => console.log('Email', users),
+    },
+  ]}`);
+  }
   if (config.actionsMode !== 'hover') props.push(`actionsMode="${config.actionsMode}"`);
 
   if (config.customTopbarOrder) {
@@ -170,7 +188,7 @@ export function generateTableCode(config: DemoConfig): string {
   const propsStr = props.map(p => `  ${p}`).join('\n');
 
   return `import { ${Component}, SnowColumnConfig } from '@snowpact/snowtable';
-import { Edit, Trash } from 'lucide-react';
+import { Edit, Mail, Trash } from 'lucide-react';
 
 type User = {
   id: string;

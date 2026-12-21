@@ -227,6 +227,7 @@ export function App() {
     enableRowClick: false,
     customTopbarOrder: false,
     enableSubHeader: false,
+    enableBulkActions: true,
     actionsMode: 'hover',
     mobilePreview: false,
   });
@@ -336,6 +337,34 @@ export function App() {
     },
   ];
 
+  const bulkActions = [
+    {
+      type: 'endpoint' as const,
+      icon: TrashIcon,
+      label: 'Delete',
+      className: 'text-red-500',
+      endpoint: (users: User[]) => Promise.all(users.map(user => deleteUser(user.id))),
+      withConfirm: (users: User[]) => window.confirm(`Delete ${users.length} user(s)?`),
+      onSuccess: (_data: unknown, users: User[]) => alert(`${users.length} user(s) deleted!`),
+    },
+    {
+      type: 'click' as const,
+      icon: MailIcon,
+      label: 'Send email',
+      onClick: (users: User[]) => alert(`Sending an email to ${users.length} user(s)`),
+    },
+    {
+      type: 'click' as const,
+      icon: ArchiveIcon,
+      label: 'Archive',
+      display: 'dropdown' as const,
+      onClick: (users: User[], { clearSelection }: { clearSelection: () => void }) => {
+        alert(`Archiving ${users.length} user(s)`);
+        clearSelection();
+      },
+    },
+  ];
+
   const themeClassName = currentThemeName === 'signaleo' ? 'snow-signaleo-table' : undefined;
 
   const tableProps = {
@@ -357,6 +386,7 @@ export function App() {
         teamSize: `Total : ${rows.reduce((sum, user) => sum + user.teamSize, 0)}`,
       }),
     }),
+    ...(config.enableBulkActions && { bulkActions }),
     ...(config.enableFilters && { filters }),
     ...(config.enablePrefilters && { prefilters }),
     ...(config.enablePrefilters &&
