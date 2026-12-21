@@ -830,7 +830,8 @@ table.
   plain table (`false`).
 - The user's choice wins over that default. It is remembered in `localStorage`
   (`snowtable-mobile-view`), once per browser and for every table, and tables on the same page
-  follow it at once.
+  follow it at once. Switching a table back to its own default forgets the choice, so every table
+  returns to its default.
 - The button sits after the column configuration and is hidden by CSS from 640px, where the table
   layout is used anyway. A table without a top bar gets no button. With a custom `renderTopbar`,
   place the `viewToggle` element yourself.

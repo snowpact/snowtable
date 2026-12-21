@@ -69,14 +69,20 @@ export function useMobileView(defaultView: MobileView): [MobileView, () => void]
   const view = chosen === null ? defaultView : chosen;
 
   const toggle = useCallback(() => {
-    chosenView = view === 'cards' ? 'table' : 'cards';
+    const next = view === 'cards' ? 'table' : 'cards';
+    // Back to this table's own default: forget the choice, so every table returns to its default.
+    chosenView = next === defaultView ? null : next;
     try {
-      window.localStorage.setItem(STORAGE_KEY, chosenView);
+      if (chosenView === null) {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(STORAGE_KEY, chosenView);
+      }
     } catch {
       // The choice then lasts until the page is reloaded.
     }
     notify();
-  }, [view]);
+  }, [view, defaultView]);
 
   return [view, toggle];
 }

@@ -66,7 +66,7 @@ export type TopbarElements = {
   /** Column visibility configuration button. `null` if disabled. */
   columnConfiguration: ReactNode;
   /** Cards / table switch. Always provided; hidden by CSS unless the table is narrow. */
-  viewToggle: ReactNode;
+  viewToggle?: ReactNode;
 };
 
 export type DataTableProps<T extends object> = {

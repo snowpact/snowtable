@@ -69,7 +69,26 @@ describe('DataTable view toggle', () => {
 
     expect(wrapper()).toHaveClass('snow-responsive-container');
     expect(firstRow()).toHaveClass('snow-responsive-row');
-    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('cards');
+    // Back to this table's default: the choice is forgotten rather than stored as "cards".
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('returns every table to its own default once the choice is undone', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <DataTable data={mockData} columns={columns} />
+        <DataTable data={mockData} columns={columns} enableResponsive={false} />
+      </>
+    );
+    const isCards = () => wrappers().map(element => element.classList.contains('snow-responsive-container'));
+    expect(isCards()).toEqual([true, false]);
+
+    await user.click(screen.getAllByTestId('datatable-view-toggle')[0]);
+    expect(isCards()).toEqual([false, false]);
+
+    await user.click(screen.getAllByTestId('datatable-view-toggle')[0]);
+    expect(isCards()).toEqual([true, false]);
   });
 
   it('applies the choice to every table of the page at once', async () => {
