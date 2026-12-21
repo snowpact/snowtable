@@ -1720,8 +1720,38 @@
    Only useful while the table is narrow enough for the card mode.
    ============================================= */
 .snow-view-toggle {
-  width: 2rem;
+  display: inline-flex;
+  height: 2rem;
+  overflow: hidden;
+  border-radius: var(--snow-control-radius, var(--snow-table-radius));
+  border: 1px solid var(--snow-control-border, var(--snow-table-border));
+}
+
+.snow-view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
   padding: 0;
+  border: 0;
+  background-color: var(--snow-table-background);
+  color: var(--snow-table-muted);
+  cursor: pointer;
+  transition: color 150ms, background-color 150ms;
+}
+
+.snow-view-toggle-btn:hover {
+  background-color: var(--snow-table-surface);
+}
+
+.snow-view-toggle-btn:focus-visible {
+  outline: 2px solid var(--snow-table-primary);
+  outline-offset: -2px;
+}
+
+.snow-view-toggle-btn[aria-pressed='true'] {
+  background-color: var(--snow-table-foreground);
+  color: var(--snow-table-background);
 }
 
 @container snow-table (min-width: 640px) {

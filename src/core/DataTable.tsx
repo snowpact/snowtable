@@ -245,7 +245,7 @@ export function DataTable<Data extends object>({
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   // `enableResponsive` only sets the default view of a narrow table: the user's choice wins.
-  const [mobileView, toggleMobileView] = useMobileView(enableResponsiveProp ? 'cards' : 'table');
+  const [mobileView, setMobileView] = useMobileView(enableResponsiveProp ? 'cards' : 'table');
   const enableResponsive = mobileView === 'cards';
 
   // Effective values (external prop OR internal state)
@@ -492,7 +492,7 @@ export function DataTable<Data extends object>({
     columnConfiguration: enableColumnConfiguration ? (
       <ColumnConfiguration table={table} cookieSuffix={columnConfigCookieSuffix} />
     ) : null,
-    viewToggle: <ViewToggle view={mobileView} onToggle={toggleMobileView} />,
+    viewToggle: <ViewToggle view={mobileView} onChange={setMobileView} />,
   };
 
   // Signature of the visible columns (ids + order). Passed to every memoized TableRow so a

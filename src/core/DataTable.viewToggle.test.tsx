@@ -43,7 +43,8 @@ describe('DataTable view toggle', () => {
 
     expect(wrapper()).toHaveClass('snow-responsive-container');
     expect(firstRow()).toHaveClass('snow-responsive-row');
-    expect(screen.getByRole('button', { name: 'Show as table' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show as cards' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Show as table' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('starts with the table when enableResponsive is false and offers the cards', () => {
@@ -51,7 +52,8 @@ describe('DataTable view toggle', () => {
 
     expect(wrapper()).not.toHaveClass('snow-responsive-container');
     expect(firstRow()).not.toHaveClass('snow-responsive-row');
-    expect(screen.getByRole('button', { name: 'Show as cards' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show as table' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Show as cards' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('switches from the cards to the plain table and back', async () => {
@@ -84,11 +86,21 @@ describe('DataTable view toggle', () => {
     const isCards = () => wrappers().map(element => element.classList.contains('snow-responsive-container'));
     expect(isCards()).toEqual([true, false]);
 
-    await user.click(screen.getAllByTestId('datatable-view-toggle')[0]);
+    await user.click(screen.getAllByTestId('datatable-view-table')[0]);
     expect(isCards()).toEqual([false, false]);
 
-    await user.click(screen.getAllByTestId('datatable-view-toggle')[0]);
+    await user.click(screen.getAllByTestId('datatable-view-cards')[0]);
     expect(isCards()).toEqual([true, false]);
+  });
+
+  it('keeps the view when the current one is picked again', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<DataTable data={mockData} columns={columns} />);
+
+    await user.click(screen.getByRole('button', { name: 'Show as cards' }));
+
+    expect(wrapper()).toHaveClass('snow-responsive-container');
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
   it('applies the choice to every table of the page at once', async () => {
@@ -100,7 +112,7 @@ describe('DataTable view toggle', () => {
       </>
     );
 
-    await user.click(screen.getAllByTestId('datatable-view-toggle')[0]);
+    await user.click(screen.getAllByTestId('datatable-view-table')[0]);
 
     expect(wrappers().map(element => element.classList.contains('snow-responsive-container'))).toEqual([false, false]);
   });

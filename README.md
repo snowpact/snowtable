@@ -823,8 +823,8 @@ Styling hooks: `.snow-sticky-actions` (added to the scroll wrapper in `'hover'` 
 
 Below 640px of table width, each row is shown as a card. Cards read well but hide the columns'
 alignment, and some users would rather keep the table and scroll it sideways. So the choice is
-theirs: on a narrow table, the top bar has a button that switches between the cards and the plain
-table.
+theirs: on a narrow table, the top bar has a two-icon switch between the cards and the plain table,
+with the current view highlighted.
 
 - `enableResponsive` sets the **default view** of a narrow table: cards (`true`, the default) or the
   plain table (`false`).
@@ -834,8 +834,8 @@ table.
   returns to its default.
 - On a narrow table without `filters`, the default top bar puts the buttons on the search row, to
   its right. With `filters` they keep their own row below.
-- The button sits after the column configuration and is hidden by CSS from 640px, where the table
-  layout is used anyway. A table without a top bar gets no button. With a custom `renderTopbar`,
+- The switch sits after the column configuration and is hidden by CSS from 640px, where the table
+  layout is used anyway. A table without a top bar gets no switch. With a custom `renderTopbar`,
   place the `viewToggle` element yourself.
 - In table view, the actions column is a normal column and the table scrolls horizontally.
 
@@ -843,7 +843,7 @@ table.
 <SnowClientDataTable enableResponsive={false} {...props} />  {/* narrow screens start with the table */}
 ```
 
-Styling hook: `.snow-view-toggle` (set `display: none` to remove the button). Labels:
+Styling hook: `.snow-view-toggle` (set `display: none` to remove the switch). Labels:
 `dataTable.showAsTable`, `dataTable.showAsCards`.
 
 ## License

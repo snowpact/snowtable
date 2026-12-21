@@ -6,7 +6,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { Cards, List } from '../icons';
-import { Button } from '../primitives/Button';
 import { getT } from '../registry';
 
 export type MobileView = 'cards' | 'table';
@@ -64,49 +63,60 @@ const subscribe = (listener: () => void) => {
 };
 
 /** The view of narrow tables: the user's choice when there is one, the table's default otherwise. */
-export function useMobileView(defaultView: MobileView): [MobileView, () => void] {
+export function useMobileView(defaultView: MobileView): [MobileView, (next: MobileView) => void] {
   const chosen = useSyncExternalStore(subscribe, getChosenView, getServerChosenView);
   const view = chosen === null ? defaultView : chosen;
 
-  const toggle = useCallback(() => {
-    const next = view === 'cards' ? 'table' : 'cards';
-    // Back to this table's own default: forget the choice, so every table returns to its default.
-    chosenView = next === defaultView ? null : next;
-    try {
-      if (chosenView === null) {
-        window.localStorage.removeItem(STORAGE_KEY);
-      } else {
-        window.localStorage.setItem(STORAGE_KEY, chosenView);
+  const setView = useCallback(
+    (next: MobileView) => {
+      // Back to this table's own default: forget the choice, so every table returns to its default.
+      chosenView = next === defaultView ? null : next;
+      try {
+        if (chosenView === null) {
+          window.localStorage.removeItem(STORAGE_KEY);
+        } else {
+          window.localStorage.setItem(STORAGE_KEY, chosenView);
+        }
+      } catch {
+        // The choice then lasts until the page is reloaded.
       }
-    } catch {
-      // The choice then lasts until the page is reloaded.
-    }
-    notify();
-  }, [view, defaultView]);
+      notify();
+    },
+    [defaultView]
+  );
 
-  return [view, toggle];
+  return [view, setView];
 }
 
 export type ViewToggleProps = {
   view: MobileView;
-  onToggle: () => void;
+  onChange: (next: MobileView) => void;
 };
 
-/** Shown by CSS only while the table is narrow enough for the card mode. */
-export function ViewToggle({ view, onToggle }: ViewToggleProps) {
+/** Cards / table switch. Shown by CSS only while the table is narrow enough for the card mode. */
+export function ViewToggle({ view, onChange }: ViewToggleProps) {
   const t = getT();
-  const label = view === 'cards' ? t('dataTable.showAsTable') : t('dataTable.showAsCards');
-  const Icon = view === 'cards' ? List : Cards;
+  const options = [
+    { value: 'cards' as const, label: t('dataTable.showAsCards'), Icon: Cards },
+    { value: 'table' as const, label: t('dataTable.showAsTable'), Icon: List },
+  ];
 
   return (
-    <Button
-      className="snow-view-toggle"
-      onClick={onToggle}
-      aria-label={label}
-      title={label}
-      data-testid="datatable-view-toggle"
-    >
-      <Icon className="snow-size-4" />
-    </Button>
+    <div className="snow-view-toggle" role="group" data-testid="datatable-view-toggle">
+      {options.map(({ value, label, Icon }) => (
+        <button
+          key={value}
+          type="button"
+          className="snow-view-toggle-btn"
+          aria-pressed={view === value}
+          aria-label={label}
+          title={label}
+          data-testid={`datatable-view-${value}`}
+          onClick={() => onChange(value)}
+        >
+          <Icon className="snow-size-4" />
+        </button>
+      ))}
+    </div>
   );
 }
