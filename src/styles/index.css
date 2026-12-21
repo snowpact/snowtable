@@ -987,6 +987,24 @@
   gap: 0.5rem;
 }
 
+/* Default layout, narrow table: the buttons sit on the search row, to its right. */
+.snow-table-top-bar-default {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.snow-table-top-bar-default > .snow-topbar-left {
+  grid-column: 1 / -1;
+}
+
+.snow-table-top-bar-default > .snow-topbar-right {
+  flex-wrap: nowrap;
+}
+
+.snow-table-top-bar-default .snow-searchbar {
+  min-width: 0;
+}
+
 .snow-table-bottom-bar {
   display: grid;
   grid-template-columns: 1fr;
@@ -1356,6 +1374,14 @@
 
   .snow-topbar-left {
     justify-content: flex-start;
+  }
+
+  .snow-table-top-bar-default > .snow-topbar-left {
+    grid-column: auto;
+  }
+
+  .snow-table-top-bar-default .snow-searchbar {
+    min-width: 220px;
   }
 
   .snow-topbar-right {
