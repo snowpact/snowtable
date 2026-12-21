@@ -187,6 +187,30 @@ describe('DataTable row selection', () => {
       expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument();
     });
 
+    it('moves the keyboard focus to the header checkbox when the bar goes away', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      await user.click(rowBox('a'));
+      screen.getByRole('button', { name: 'Clear selection' }).focus();
+      await user.keyboard('{Enter}');
+
+      expect(headerBox()).toHaveFocus();
+    });
+
+    it('does not extend a range from a Shift press that was not part of the toggle', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      await user.click(rowBox('a'));
+      rowBox('d').focus();
+      await user.keyboard('{Shift>}{Tab}{/Shift}');
+      // Activation without pointer or key events, as assistive technology does.
+      act(() => rowBox('d').click());
+
+      expect(checkedIds()).toEqual(['a', 'd']);
+    });
+
     it('disables the header checkbox while loading or when there is no row', () => {
       const { rerender } = renderWithProviders(
         <DataTable data={[]} columns={columns} bulkActions={[clickAction()]} isLoading />
@@ -412,6 +436,76 @@ describe('DataTable row selection', () => {
       expect(checkedIds()).toEqual([]);
     });
 
+    it('runs the endpoint once when the action is clicked again during an async confirmation', async () => {
+      const user = userEvent.setup();
+      let confirm: (value: boolean) => void = () => {};
+      const withConfirm = vi.fn(() => new Promise<boolean>(done => (confirm = done)));
+      const endpoint = vi.fn().mockResolvedValue('ok');
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[{ type: 'endpoint', icon: Icon, label: 'Delete', endpoint, withConfirm }]}
+        />
+      );
+
+      await user.click(rowBox('a'));
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+      await act(async () => confirm(true));
+
+      expect(withConfirm).toHaveBeenCalledTimes(1);
+      expect(endpoint).toHaveBeenCalledTimes(1);
+    });
+
+    it('only deselects the rows that were sent to the endpoint', async () => {
+      const user = userEvent.setup();
+      let resolve: (value: string) => void = () => {};
+      const endpoint = vi.fn(() => new Promise<string>(done => (resolve = done)));
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[{ type: 'endpoint', icon: Icon, label: 'Delete', endpoint }]}
+        />
+      );
+
+      await user.click(rowBox('a'));
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+      await user.click(rowBox('c'));
+
+      await act(async () => resolve('done'));
+
+      expect(endpoint).toHaveBeenCalledWith([mockData[0]]);
+      expect(checkedIds()).toEqual(['c']);
+      expect(count()).toBe('1 selected');
+    });
+
+    it('treats a failing confirmation as an error and unlocks the bar', async () => {
+      const user = userEvent.setup();
+      const error = { message: 'dialog crashed', status: 0 };
+      const endpoint = vi.fn();
+      const onError = vi.fn();
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[
+            { type: 'endpoint', icon: Icon, label: 'Delete', endpoint, withConfirm: () => Promise.reject(error), onError },
+          ]}
+        />
+      );
+
+      await user.click(rowBox('a'));
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+      await waitFor(() => expect(onError).toHaveBeenCalledWith(error, [mockData[0]]));
+      expect(endpoint).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled();
+    });
+
     it('keeps the selection and calls onError when the endpoint fails', async () => {
       const user = userEvent.setup();
       const error = { message: 'nope', status: 500 };
@@ -514,6 +608,8 @@ describe('DataTable row selection', () => {
       renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
 
       const headerCell = headerBox().closest('th') as HTMLElement;
+      // Named explicitly: its content (checkbox, count, actions) must not be read as a column title.
+      expect(headerCell).toHaveAttribute('aria-label', 'Select all');
       expect(headerCell.querySelector('h3')).toBeNull();
       expect(headerCell.querySelector('.snow-sort-icon')).toBeNull();
 
@@ -527,6 +623,7 @@ describe('DataTable row selection', () => {
 
       const firstRow = screen.getByTestId('datatable-loading').querySelector('tr') as HTMLElement;
       expect(firstRow.querySelectorAll('td')).toHaveLength(2);
+      expect(firstRow.querySelector('td')).toHaveClass('snow-table-select-cell');
     });
   });
 });

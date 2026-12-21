@@ -73,6 +73,9 @@ export function SelectionCheckbox({
       onKeyDown={event => {
         shiftHeld.current = event.shiftKey;
       }}
+      onBlur={() => {
+        shiftHeld.current = false;
+      }}
     >
       <input
         ref={inputRef}
@@ -82,7 +85,12 @@ export function SelectionCheckbox({
         disabled={disabled}
         aria-label={label}
         data-testid={testId}
-        onChange={event => onChange(event.target.checked, shiftHeld.current)}
+        onChange={event => {
+          // Consumed once: a later toggle without a pointer or key event must not extend a range.
+          const extendRange = shiftHeld.current;
+          shiftHeld.current = false;
+          onChange(event.target.checked, extendRange);
+        }}
       />
       {children}
     </label>
@@ -158,6 +166,16 @@ export function useRowSelection<Data extends object>(
     setSelected(new Map());
   }, []);
 
+  const deselect = useCallback((items: Data[]) => {
+    setSelected(previous => {
+      const next = new Map(previous);
+      for (const item of items) {
+        next.delete(getSelectableRowId(item));
+      }
+      return next;
+    });
+  }, []);
+
   // Built once: a new `columns` array must not give the checkbox a new cell renderer, or the
   // next toggle would remount it and drop the keyboard focus.
   const selectionColumn = useMemo(() => buildSelectionColumn<Data>(toggleRow), [toggleRow]);
@@ -171,7 +189,7 @@ export function useRowSelection<Data extends object>(
     [selected]
   );
 
-  return { enabled, selected, setSelected, state, columns: tableColumns, togglePage, clear, pageRowsRef };
+  return { enabled, selected, setSelected, state, columns: tableColumns, togglePage, clear, deselect, pageRowsRef };
 }
 
 /**

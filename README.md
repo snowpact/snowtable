@@ -470,9 +470,11 @@ Semrush): the header checkbox is about the page, the count is about the whole se
 | Page or page size change           | Kept. The bar reads "5 selected, 2 on this page"             |
 | Search, filter, prefilter, sort    | Kept, with the same wording when some rows are not listed    |
 | Refetch                            | Kept; actions get the refreshed version of the rows on screen |
-| Bulk endpoint succeeded            | Cleared                                                      |
+| Bulk endpoint succeeded            | The rows it was given are deselected                         |
 | "Clear selection"                  | Cleared, every page included                                 |
 
+- After a successful endpoint only the rows it was given are deselected; a row ticked while the
+  request was running stays selected.
 - Actions receive **every selected row**, in the order they were selected, including rows of other
   pages. For those the table hands over the item as it was when it was selected.
 - The bar stays visible as long as something is selected, even when none of it is on screen
@@ -490,7 +492,8 @@ Semrush): the header checkbox is about the page, the count is about the whole se
 
 Rows are identified by their `id` (same convention as `activeRowId`), so a selection survives a
 refetch that returns new objects. Rows without an `id` are identified by object identity: they stay
-selected only while the very same object is on screen (no selection across pages). With `bulkActions`, TanStack row ids — and the
+selected only while the very same object is on screen (no selection across pages). Ids must be
+unique: two rows sharing an `id` are selected together. With `bulkActions`, TanStack row ids — and the
 `datatable-row-<id>` test ids — are the row `id` instead of the row index.
 
 ### Layout

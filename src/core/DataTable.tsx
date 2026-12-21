@@ -578,7 +578,11 @@ export function DataTable<Data extends object>({
                       ? `${t('dataTable.selectAll')} ${t('dataTable.onThisPage')}`
                       : t('dataTable.selectAll');
                     return (
-                      <th key={header.id} className="snow-table-header-cell snow-table-select-cell">
+                      <th
+                        key={header.id}
+                        className="snow-table-header-cell snow-table-select-cell"
+                        aria-label={selectAllLabel}
+                      >
                         <SelectionCheckbox
                           checked={isAllPageSelected}
                           indeterminate={selectedOnPage > 0 && !isAllPageSelected}
@@ -593,6 +597,7 @@ export function DataTable<Data extends object>({
                           items={selectedItems}
                           actions={bulkActions}
                           onClear={selection.clear}
+                          onDeselect={selection.deselect}
                           onPageCount={selectedOnPage}
                         />
                       </th>
@@ -637,8 +642,11 @@ export function DataTable<Data extends object>({
             <tbody className="snow-divide-y snow-divide-border" data-testid="datatable-loading">
               {Array.from({ length: pagination.pageSize > 10 ? 10 : pagination.pageSize }).map((_, index) => (
                 <tr key={index} className={cn({ 'snow-table-row-alternate': index % 2 === 1 })}>
-                  {selection.columns.map((_column, colIndex) => (
-                    <td key={`skeleton-table-${colIndex}`} className="snow-table-cell">
+                  {selection.columns.map((column, colIndex) => (
+                    <td
+                      key={`skeleton-table-${colIndex}`}
+                      className={cn('snow-table-cell', column.id === SELECT_COLUMN_ID && 'snow-table-select-cell')}
+                    >
                       <Skeleton className="snow-h-4 snow-w-full" />
                     </td>
                   ))}
