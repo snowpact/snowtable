@@ -49,7 +49,7 @@ describe('row selection through the Snow tables', () => {
     expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument();
   });
 
-  it('client table: the selection does not follow the user to another page', async () => {
+  it('client table: the selection follows the user to another page', async () => {
     const user = userEvent.setup();
 
     renderWithProviders(
@@ -67,11 +67,11 @@ describe('row selection through the Snow tables', () => {
 
     await user.click(nextPageButton());
 
-    await waitFor(() => expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument());
+    await waitFor(() => expect(count()).toBe('10 selected, 0 on this page'));
     expect(rowBox('id-11')).not.toBeChecked();
   });
 
-  it('server table: the selection is dropped when the next page arrives', async () => {
+  it('server table: actions get the rows selected on a page that is no longer loaded', async () => {
     const user = userEvent.setup();
     const fetchServerEndpoint = vi.fn(async ({ limit, offset }: ServerFetchParams) => ({
       items: items.slice(offset, offset + limit),
@@ -90,14 +90,14 @@ describe('row selection through the Snow tables', () => {
     );
 
     await user.click(await screen.findByTestId('datatable-select-row-id-3'));
-    await user.click(screen.getByRole('button', { name: 'Export' }));
-    expect(onClick).toHaveBeenCalledWith([items[2]], expect.anything());
-
     await user.click(nextPageButton());
+    await user.click(await screen.findByTestId('datatable-select-row-id-12'));
 
-    await screen.findByTestId('datatable-select-row-id-11');
-    await waitFor(() => expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument());
-    expect(screen.getByTestId('datatable-select-all')).not.toBeChecked();
+    expect(count()).toBe('2 selected, 1 on this page');
+    expect((screen.getByTestId('datatable-select-all') as HTMLInputElement).indeterminate).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    expect(onClick).toHaveBeenCalledWith([items[2], items[11]], expect.anything());
   });
 
   it('server table: a refetch that returns the same rows keeps the selection', async () => {

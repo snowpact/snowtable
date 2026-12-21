@@ -26,6 +26,7 @@ const defaultTranslations = {
   'dataTable.selectAll': 'Select all',
   'dataTable.selectRow': 'Select row',
   'dataTable.selected': 'selected',
+  'dataTable.onThisPage': 'on this page',
   'dataTable.clearSelection': 'Clear selection',
   'dataTable.bulkActions': 'Bulk actions',
   'dataTable.moreActions': 'More actions',

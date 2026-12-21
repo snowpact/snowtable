@@ -1560,16 +1560,24 @@
 }
 
 .snow-bulk-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
+.snow-bulk-scope {
+  font-weight: 400;
+  color: var(--snow-table-muted);
+}
+
 .snow-bulk-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.375rem;
-  min-width: 0;
 }
 
 .snow-bulk-btn {
@@ -1584,6 +1592,7 @@
 }
 
 .snow-bulk-clear {
+  flex-shrink: 0;
   margin-left: auto;
   border-color: transparent;
   background-color: transparent;
@@ -1604,6 +1613,8 @@
   /* Card mode has no header row: the header checkbox becomes a sticky strip above the cards. */
   .snow-responsive-thead.snow-table-header-selectable {
     display: block !important;
+    /* Its nowrap content must not widen the table (min-width: max-content). */
+    contain: inline-size;
     position: sticky;
     top: var(--snow-table-sticky-top, 0px);
     z-index: 5;

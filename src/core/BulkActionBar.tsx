@@ -13,21 +13,25 @@ import type { BulkAction, BulkClickAction, BulkEndpointAction, ErrorResponse } f
 import { cn } from '../utils';
 
 export type BulkActionBarProps<T, K> = {
-  /** The selected rows, handed to every action. */
+  /** Every selected row (other pages included), handed to every action. */
   items: T[];
   actions: BulkAction<T, K>[];
   onClear: () => void;
+  /** How many of the selected rows are on screen: the count says so when some are not. */
+  onPageCount: number;
 };
 
 type ResolvedBulkAction<T, K> = BulkClickAction<T> | BulkEndpointAction<T, K>;
 
-export function BulkActionBar<T, K>({ items, actions, onClear }: BulkActionBarProps<T, K>) {
+export function BulkActionBar<T, K>({ items, actions, onClear, onPageCount }: BulkActionBarProps<T, K>) {
   const t = getT();
   // Index of the endpoint action being awaited: the whole bar is disabled meanwhile.
   const [pendingIndex, setPendingIndex] = useState<number | null>(null);
 
   const count = items.length;
   const countText = `${count} ${t('dataTable.selected')}`;
+  const hasUnseenRows = onPageCount < count;
+  const scopeText = hasUnseenRows ? `, ${onPageCount} ${t('dataTable.onThisPage')}` : '';
   const isBusy = pendingIndex !== null;
 
   const runAction = async (action: ResolvedBulkAction<T, K>, index: number) => {
@@ -71,7 +75,7 @@ export function BulkActionBar<T, K>({ items, actions, onClear }: BulkActionBarPr
     <>
       {/* Always in the DOM so that screen readers announce the count when it changes. */}
       <span className="snow-sr-only" role="status" data-testid="datatable-bulk-status">
-        {count > 0 ? countText : ''}
+        {count > 0 ? `${countText}${scopeText}` : ''}
       </span>
 
       {count > 0 && (
@@ -81,8 +85,14 @@ export function BulkActionBar<T, K>({ items, actions, onClear }: BulkActionBarPr
           aria-label={t('dataTable.bulkActions')}
           data-testid="datatable-bulk-bar"
         >
-          <span className="snow-bulk-count" aria-hidden="true" data-testid="datatable-bulk-count">
+          <span
+            className="snow-bulk-count"
+            aria-hidden="true"
+            title={`${countText}${scopeText}`}
+            data-testid="datatable-bulk-count"
+          >
             {countText}
+            {hasUnseenRows && <span className="snow-bulk-scope">{scopeText}</span>}
           </span>
 
           <div className="snow-bulk-actions">

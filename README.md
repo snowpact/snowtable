@@ -63,6 +63,7 @@ setupSnowTable({
 | `dataTable.selectAll`            | "Select all"       |
 | `dataTable.selectRow`            | "Select row"       |
 | `dataTable.selected`             | "selected"         |
+| `dataTable.onThisPage`           | "on this page"     |
 | `dataTable.clearSelection`       | "Clear selection"  |
 | `dataTable.bulkActions`          | "Bulk actions"     |
 | `dataTable.moreActions`          | "More actions"     |
@@ -444,8 +445,7 @@ bar of actions that applies to the selected rows. No other prop: without `bulkAc
 />
 ```
 
-Bulk actions mirror the row [actions](#actions), with the selected rows (in display order) instead of
-one item:
+Bulk actions mirror the row [actions](#actions), with the selected rows instead of one item:
 
 - **`endpoint`** — optional `withConfirm`, then the bar is disabled and the button shows a spinner
   while the promise is pending. On success the selection is cleared, then `onSuccess(data, items)`
@@ -459,32 +459,36 @@ one item:
 
 ### What stays selected
 
-**The selection only ever holds rows that are on screen.** A selected row that leaves the page is
-deselected, whatever made it leave:
+**The selection is kept across pages, search, filters and sort**, and the bar always says what it
+holds. This is what most data grids and design systems do (AG Grid, Kendo, PatternFly, Shopify,
+Semrush): the header checkbox is about the page, the count is about the whole selection.
 
-| Event                                         | Selection                                               |
-| --------------------------------------------- | ------------------------------------------------------- |
-| Page or page size change                      | Rows that left are deselected (a new page starts empty) |
-| Search, filter, prefilter                     | Rows still on the page stay selected; the others are deselected |
-| Sort                                          | Kept for rows still on the page                         |
-| Refetch                                       | Kept for rows still returned; deleted rows are dropped  |
-| Bulk endpoint succeeded                       | Cleared                                                 |
+| Event                              | Selection                                                    |
+| ---------------------------------- | ------------------------------------------------------------ |
+| Page or page size change           | Kept. The bar reads "5 selected, 2 on this page"             |
+| Search, filter, prefilter, sort    | Kept, with the same wording when some rows are not listed    |
+| Refetch                            | Kept; actions get the refreshed version of the rows on screen |
+| Bulk endpoint succeeded            | Cleared                                                      |
+| "Clear selection"                  | Cleared, every page included                                 |
 
-So the count in the bar always equals the number of checked boxes you can see, and an action never
-touches a row the user cannot see. The same rule applies to client and server tables (a server table
-only knows the rows of the current page anyway). To act on more rows at once, raise the page size.
-Deselected rows do not come back when you return to their page. The selection is not persisted by
-`persistState`.
-
-The header checkbox selects **the rows of the current page**; it shows a partial state when only some
-are selected, and a click then completes the selection. Shift-click selects the range since the
-previous click.
+- Actions receive **every selected row**, in the order they were selected, including rows of other
+  pages. For those the table hands over the item as it was when it was selected.
+- The bar stays visible as long as something is selected, even when none of it is on screen
+  ("3 selected, 0 on this page"), so a selection can never be invisible.
+- The header checkbox selects or deselects **the rows of the current page** and leaves the rest of the
+  selection alone. It is named "Select all on this page" when the list has other pages
+  (`dataTable.onThisPage`), shows a partial state when only some rows of the page are selected, and a
+  click then completes the page. Shift-click selects the range since the previous click.
+- A row deleted by something else than a bulk action stays in the selection until it is cleared: the
+  table cannot tell a deleted row from one that is on another page. Your endpoint should tolerate it.
+- There is no "select all N results" yet: selecting more than a page means visiting the pages, or
+  raising the page size. The selection is not persisted by `persistState`.
 
 ### Row identity
 
 Rows are identified by their `id` (same convention as `activeRowId`), so a selection survives a
 refetch that returns new objects. Rows without an `id` are identified by object identity: they stay
-selected only while the very same object is returned. With `bulkActions`, TanStack row ids — and the
+selected only while the very same object is on screen (no selection across pages). With `bulkActions`, TanStack row ids — and the
 `datatable-row-<id>` test ids — are the row `id` instead of the row index.
 
 ### Layout

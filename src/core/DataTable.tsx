@@ -138,7 +138,7 @@ export type DataTableProps<T extends object> = {
   // === ROW SELECTION ===
   /**
    * Turns on row selection (checkbox column + bar of these actions while rows are selected).
-   * Only rows on screen can be selected; rows are identified by their `id`.
+   * Rows are identified by their `id`; the selection is kept across pages, search, filters and sort.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   bulkActions?: BulkAction<T, any>[];
@@ -330,7 +330,6 @@ export function DataTable<Data extends object>({
     // Selection needs ids that survive a refetch; left untouched (row index) when it is off
     enableRowSelection: selectionEnabled,
     getRowId: selectionEnabled ? getSelectableRowId : undefined,
-    onRowSelectionChange: selectionEnabled ? selection.setState : undefined,
     onPaginationChange,
     onSortingChange: enableSorting ? onSortingChange : undefined,
     onColumnVisibilityChange: enableColumnConfiguration ? onColumnVisibilityChange : undefined,
@@ -397,8 +396,8 @@ export function DataTable<Data extends object>({
   ]);
 
   const pageRows = table.getRowModel().rows;
-  const selectedItems = useSelectedItems(selection, pageRows);
-  const isAllPageSelected = pageRows.length > 0 && selectedItems.length === pageRows.length;
+  const { items: selectedItems, onPageCount: selectedOnPage } = useSelectedItems(selection, pageRows);
+  const isAllPageSelected = pageRows.length > 0 && selectedOnPage === pageRows.length;
 
   const displayAdvancedBar =
     enableGlobalSearch ||
@@ -563,19 +562,29 @@ export function DataTable<Data extends object>({
                 {headerGroup.headers.map(header => {
                   const meta = header.column.columnDef?.meta;
                   if (bulkActions && header.column.id === SELECT_COLUMN_ID) {
+                    // Said in words wherever the selection is narrower than the list: it is this page's.
+                    const hasOtherPages = totalCount > pageRows.length;
+                    const selectAllLabel = hasOtherPages
+                      ? `${t('dataTable.selectAll')} ${t('dataTable.onThisPage')}`
+                      : t('dataTable.selectAll');
                     return (
                       <th key={header.id} className="snow-table-header-cell snow-table-select-cell">
                         <SelectionCheckbox
                           checked={isAllPageSelected}
-                          indeterminate={selectedItems.length > 0 && !isAllPageSelected}
+                          indeterminate={selectedOnPage > 0 && !isAllPageSelected}
                           disabled={isLoading || pageRows.length === 0}
-                          label={t('dataTable.selectAll')}
+                          label={selectAllLabel}
                           data-testid="datatable-select-all"
-                          onChange={checked => table.toggleAllPageRowsSelected(checked)}
+                          onChange={selection.togglePage}
                         >
-                          <span className="snow-select-all-text">{t('dataTable.selectAll')}</span>
+                          <span className="snow-select-all-text">{selectAllLabel}</span>
                         </SelectionCheckbox>
-                        <BulkActionBar items={selectedItems} actions={bulkActions} onClear={selection.clear} />
+                        <BulkActionBar
+                          items={selectedItems}
+                          actions={bulkActions}
+                          onClear={selection.clear}
+                          onPageCount={selectedOnPage}
+                        />
                       </th>
                     );
                   }

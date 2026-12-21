@@ -227,7 +227,7 @@ export interface BaseSnowTableProps<T extends Record<string, unknown>, K = unkno
   defaultPageSize?: number;
   /**
    * Turns on row selection: a checkbox per row and in the header, and a bar of these actions while
-   * rows are selected. Rows are identified by their `id`. Only rows on screen stay selected.
+   * rows are selected. Rows are identified by their `id`; the selection is kept across pages.
    */
   bulkActions?: BulkAction<T, K>[];
   /**
