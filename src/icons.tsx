@@ -151,23 +151,21 @@ export const Columns = (props: IconProps) => (
   </Icon>
 );
 
-export const Table = (props: IconProps) => (
+export const List = (props: IconProps) => (
   <Icon {...props}>
-    <path d="M12 3v18" />
-    <rect width="18" height="18" x="3" y="3" rx="2" />
-    <path d="M3 9h18" />
-    <path d="M3 15h18" />
+    <path d="M3 5h.01" />
+    <path d="M3 12h.01" />
+    <path d="M3 19h.01" />
+    <path d="M8 5h13" />
+    <path d="M8 12h13" />
+    <path d="M8 19h13" />
   </Icon>
 );
 
-export const LayoutList = (props: IconProps) => (
+export const Cards = (props: IconProps) => (
   <Icon {...props}>
-    <rect width="7" height="7" x="3" y="3" rx="1" />
-    <rect width="7" height="7" x="3" y="14" rx="1" />
-    <path d="M14 4h7" />
-    <path d="M14 9h7" />
-    <path d="M14 15h7" />
-    <path d="M14 20h7" />
+    <rect width="20" height="6" x="2" y="4" rx="2" />
+    <rect width="20" height="6" x="2" y="14" rx="2" />
   </Icon>
 );
 

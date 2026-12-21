@@ -510,7 +510,7 @@ export function DataTable<Data extends object>({
 
       {displayAdvancedBar && (
         <>
-          <div className={cn('snow-table-top-bar', !renderTopbar && 'snow-table-top-bar-default')}>
+          <div className={cn('snow-table-top-bar', !renderTopbar && !hasFilters && 'snow-table-top-bar-compact')}>
             {renderTopbar ? (
               renderTopbar(topbarElements)
             ) : (

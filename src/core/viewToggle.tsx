@@ -5,7 +5,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { LayoutList, Table } from '../icons';
+import { Cards, List } from '../icons';
 import { Button } from '../primitives/Button';
 import { getT } from '../registry';
 
@@ -96,7 +96,7 @@ export type ViewToggleProps = {
 export function ViewToggle({ view, onToggle }: ViewToggleProps) {
   const t = getT();
   const label = view === 'cards' ? t('dataTable.showAsTable') : t('dataTable.showAsCards');
-  const Icon = view === 'cards' ? Table : LayoutList;
+  const Icon = view === 'cards' ? List : Cards;
 
   return (
     <Button

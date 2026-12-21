@@ -832,7 +832,8 @@ table.
   (`snowtable-mobile-view`), once per browser and for every table, and tables on the same page
   follow it at once. Switching a table back to its own default forgets the choice, so every table
   returns to its default.
-- On a narrow table the default top bar puts the buttons on the search row, to its right.
+- On a narrow table without `filters`, the default top bar puts the buttons on the search row, to
+  its right. With `filters` they keep their own row below.
 - The button sits after the column configuration and is hidden by CSS from 640px, where the table
   layout is used anyway. A table without a top bar gets no button. With a custom `renderTopbar`,
   place the `viewToggle` element yourself.
