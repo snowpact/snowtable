@@ -1512,10 +1512,11 @@
   display: none;
 }
 
-/* The label fills the cell: the whole cell toggles the row, not just the 16px box. */
-.snow-table-header-cell.snow-table-select-cell,
-.snow-table-cell.snow-table-select-cell,
-.snow-responsive-cell.snow-table-select-cell {
+/* The label fills the cell: the whole cell toggles the row, not just the 16px box.
+   Prefixed with .snow-table so a theme restyling header or body cells does not undo the pinning. */
+.snow-table .snow-table-header-cell.snow-table-select-cell,
+.snow-table .snow-table-cell.snow-table-select-cell,
+.snow-table .snow-responsive-cell.snow-table-select-cell {
   position: sticky;
   left: 0;
   z-index: 1;
@@ -1530,12 +1531,12 @@
   padding: 0.75rem 0.5rem 0.75rem 1rem;
 }
 
-.snow-table-header-cell.snow-table-select-cell {
+.snow-table .snow-table-header-cell.snow-table-select-cell {
   z-index: 3;
   background-color: var(--snow-table-surface);
 }
 
-.snow-table-header-selecting .snow-table-header-cell.snow-table-select-cell {
+.snow-table .snow-table-header-selecting .snow-table-header-cell.snow-table-select-cell {
   background-color: var(--_primary-bg);
 }
 
@@ -1598,8 +1599,15 @@
   background-color: transparent;
 }
 
+/* Hover actions fade into the row colour: follow the selected one. */
+@container snow-table (min-width: 640px) {
+  .snow-sticky-actions .snow-table-row-selected .snow-action-cell {
+    background-image: linear-gradient(to right, transparent, var(--_primary-bg) 2rem);
+  }
+}
+
 /* Narrow tables: icon-only actions (the label stays as accessible name and tooltip). */
-@container snow-table (max-width: 639.98px) {
+@container snow-table (width < 640px) {
   .snow-bulk-label {
     display: none;
   }
@@ -1631,7 +1639,7 @@
     display: none;
   }
 
-  .snow-responsive-thead .snow-table-header-cell.snow-table-select-cell {
+  .snow-table .snow-responsive-thead .snow-table-header-cell.snow-table-select-cell {
     position: static;
     display: flex;
     align-items: center;
@@ -1669,7 +1677,7 @@
     background-color: transparent;
   }
 
-  .snow-responsive-cell.snow-table-select-cell {
+  .snow-table .snow-responsive-cell.snow-table-select-cell {
     position: static;
     width: auto;
     min-width: 0;

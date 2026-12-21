@@ -3,7 +3,7 @@
  * the count, the actions and a way out.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Loader2, MoreVertical, X } from '../icons';
 import { Button } from '../primitives/Button';
@@ -17,48 +17,66 @@ export type BulkActionBarProps<T, K> = {
   items: T[];
   actions: BulkAction<T, K>[];
   onClear: () => void;
+  /** Removes these rows from the selection (the ones a successful endpoint was given). */
+  onDeselect: (items: T[]) => void;
   /** How many of the selected rows are on screen: the count says so when some are not. */
   onPageCount: number;
 };
 
 type ResolvedBulkAction<T, K> = BulkClickAction<T> | BulkEndpointAction<T, K>;
 
-export function BulkActionBar<T, K>({ items, actions, onClear, onPageCount }: BulkActionBarProps<T, K>) {
+export function BulkActionBar<T, K>({ items, actions, onClear, onDeselect, onPageCount }: BulkActionBarProps<T, K>) {
   const t = getT();
-  // Index of the endpoint action being awaited: the whole bar is disabled meanwhile.
-  const [pendingIndex, setPendingIndex] = useState<number | null>(null);
+  // The endpoint action in progress: the bar is disabled from its confirmation to its result.
+  const [busy, setBusy] = useState<{ index: number; isRunning: boolean } | null>(null);
+  const barRef = useRef<HTMLDivElement>(null);
 
   const count = items.length;
   const countText = `${count} ${t('dataTable.selected')}`;
   const hasUnseenRows = onPageCount < count;
   const scopeText = hasUnseenRows ? `, ${onPageCount} ${t('dataTable.onThisPage')}` : '';
-  const isBusy = pendingIndex !== null;
+  const isBusy = busy !== null;
+
+  // The bar disappears with the selection: hand the keyboard focus to the header checkbox.
+  const keepFocusInTable = (deselect: () => void) => {
+    const bar = barRef.current;
+    const headerCheckbox = bar?.closest('th')?.querySelector<HTMLInputElement>('.snow-checkbox');
+    const hadFocus = !!bar && bar.contains(document.activeElement);
+    deselect();
+    if (hadFocus && headerCheckbox) {
+      headerCheckbox.focus();
+    }
+  };
+
+  const clearSelection = () => keepFocusInTable(onClear);
 
   const runAction = async (action: ResolvedBulkAction<T, K>, index: number) => {
     if (action.type === 'click') {
-      action.onClick(items, { clearSelection: onClear });
+      action.onClick(items, { clearSelection });
       return;
     }
 
-    if (action.withConfirm) {
-      const confirmed = await action.withConfirm(items);
-      if (!confirmed) {
-        return;
-      }
-    }
-
-    setPendingIndex(index);
+    setBusy({ index, isRunning: false });
     let data: K;
     try {
+      if (action.withConfirm) {
+        const confirmed = await action.withConfirm(items);
+        if (!confirmed) {
+          setBusy(null);
+          return;
+        }
+      }
+      setBusy({ index, isRunning: true });
       data = await action.endpoint(items);
     } catch (error) {
       // The selection is kept: the user can fix the cause and retry.
-      setPendingIndex(null);
+      setBusy(null);
       action.onError?.(error as ErrorResponse, items);
       return;
     }
-    setPendingIndex(null);
-    onClear();
+    setBusy(null);
+    // Only the rows that were sent: one ticked while the request was running stays selected.
+    keepFocusInTable(() => onDeselect(items));
     action.onSuccess?.(data, items);
   };
 
@@ -80,6 +98,7 @@ export function BulkActionBar<T, K>({ items, actions, onClear, onPageCount }: Bu
 
       {count > 0 && (
         <div
+          ref={barRef}
           className="snow-bulk-bar"
           role="group"
           aria-label={t('dataTable.bulkActions')}
@@ -98,7 +117,7 @@ export function BulkActionBar<T, K>({ items, actions, onClear, onPageCount }: Bu
           <div className="snow-bulk-actions">
             {buttonActions.map(({ action, index }) => {
               const Icon = action.icon;
-              const isPending = pendingIndex === index;
+              const isPending = busy?.index === index && busy.isRunning;
               return (
                 <Button
                   key={`button-${action.label}-${index}`}
@@ -148,7 +167,7 @@ export function BulkActionBar<T, K>({ items, actions, onClear, onPageCount }: Bu
 
           <Button
             className="snow-bulk-btn snow-bulk-clear"
-            onClick={onClear}
+            onClick={clearSelection}
             disabled={isBusy}
             aria-label={t('dataTable.clearSelection')}
             data-testid="datatable-bulk-clear"
