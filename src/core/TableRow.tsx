@@ -11,12 +11,15 @@ import { flexRender, type Row } from '@tanstack/react-table';
 import { memo, type CSSProperties } from 'react';
 
 import { cn } from '../utils';
+import { SELECT_COLUMN_ID } from './rowSelection';
 
 export type TableRowProps<Data extends object> = {
   row: Row<Data>;
   rowIndex: number;
   /** Computed by the parent so only rows whose active state flips re-render. */
   isActive: boolean;
+  /** Same idea: only the rows whose selected state flips re-render. */
+  isSelected: boolean;
   /** Stable identity expected — see DataTable's stableOnRowClick. */
   onRowClick?: (data: Data) => void;
   enableResponsive: boolean;
@@ -33,6 +36,7 @@ function TableRowInner<Data extends object>({
   row,
   rowIndex,
   isActive,
+  isSelected,
   onRowClick,
   enableResponsive,
 }: TableRowProps<Data>) {
@@ -45,6 +49,7 @@ function TableRowInner<Data extends object>({
         {
           'snow-table-row-alternate': rowIndex % 2 === 1,
           'snow-table-row-active': isActive,
+          'snow-table-row-selected': isSelected,
         },
         enableResponsive && 'snow-responsive-row'
       )}
@@ -55,6 +60,7 @@ function TableRowInner<Data extends object>({
           typeof cell.column.columnDef.header === 'string' ? cell.column.columnDef.header : cell.column.id;
         const isLastCell = cellIndex === cells.length - 1;
         const meta = cell.column.columnDef?.meta;
+        const isSelectCell = cell.column.id === SELECT_COLUMN_ID;
 
         return (
           <td
@@ -65,6 +71,7 @@ function TableRowInner<Data extends object>({
               meta?.center && 'snow-align-middle snow-text-center',
               meta?.maxWidth !== undefined && 'snow-cell-truncate',
               cell.column.id === 'actions' && 'snow-table-actions-cell',
+              isSelectCell && 'snow-table-select-cell',
               enableResponsive
                 ? cn('snow-responsive-cell', isLastCell && 'snow-responsive-cell-last')
                 : 'snow-table-cell'
@@ -77,7 +84,7 @@ function TableRowInner<Data extends object>({
               } as CSSProperties
             }
           >
-            {enableResponsive && <span className="snow-responsive-cell-label">{headerLabel}</span>}
+            {enableResponsive && !isSelectCell && <span className="snow-responsive-cell-label">{headerLabel}</span>}
             <span className={cn(enableResponsive && 'snow-responsive-cell-content')}>
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </span>

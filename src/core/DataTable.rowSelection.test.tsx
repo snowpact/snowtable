@@ -1,0 +1,465 @@
+import { ColumnDef } from '@tanstack/react-table';
+import { describe, expect, it, vi } from 'vitest';
+
+import { DataTable } from './DataTable';
+import type { BulkAction } from '../types';
+
+import { act, renderWithProviders, screen, userEvent, waitFor, within } from '../test/test-utils';
+
+type TestItem = { id: string; name: string };
+
+const mockData: TestItem[] = [
+  { id: 'a', name: 'Alpha' },
+  { id: 'b', name: 'Bravo' },
+  { id: 'c', name: 'Charlie' },
+  { id: 'd', name: 'Delta' },
+  { id: 'e', name: 'Echo' },
+];
+
+const columns: ColumnDef<TestItem>[] = [{ accessorKey: 'name', header: 'Name' }];
+
+const Icon = () => <svg data-testid="icon" />;
+
+const clickAction = (onClick = vi.fn()): BulkAction<TestItem> => ({ type: 'click', icon: Icon, label: 'Export', onClick });
+
+const rowBox = (id: string) => screen.getByTestId(`datatable-select-row-${id}`) as HTMLInputElement;
+const headerBox = () => screen.getByTestId('datatable-select-all') as HTMLInputElement;
+const count = () => screen.queryByTestId('datatable-bulk-count')?.textContent;
+const checkedIds = () =>
+  screen
+    .getAllByRole('checkbox', { name: 'Select row' })
+    .filter(box => (box as HTMLInputElement).checked)
+    .map(box => box.getAttribute('data-testid')?.replace('datatable-select-row-', ''));
+
+describe('DataTable row selection', () => {
+  describe('without bulkActions', () => {
+    it('renders no checkbox and keeps index-based row ids', () => {
+      renderWithProviders(<DataTable data={mockData} columns={columns} />);
+
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('datatable-bulk-status')).not.toBeInTheDocument();
+      expect(screen.getByTestId('datatable-row-0')).toBeInTheDocument();
+    });
+
+    it('treats an empty bulkActions list as off', () => {
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[]} />);
+
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('checkboxes', () => {
+    it('renders a header checkbox and one checkbox per row, with no bar until a row is selected', () => {
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      expect(screen.getByRole('checkbox', { name: 'Select all' })).not.toBeChecked();
+      expect(screen.getAllByRole('checkbox', { name: 'Select row' })).toHaveLength(5);
+      expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument();
+      expect(screen.getByTestId('datatable-bulk-status')).toBeEmptyDOMElement();
+    });
+
+    it('selects a row, shows the count and puts the header checkbox in the partial state', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      await user.click(rowBox('b'));
+
+      expect(rowBox('b')).toBeChecked();
+      expect(count()).toBe('1 selected');
+      expect(screen.getByTestId('datatable-bulk-status')).toHaveTextContent('1 selected');
+      expect(headerBox().indeterminate).toBe(true);
+      expect(headerBox()).not.toBeChecked();
+      expect(screen.getByTestId('datatable-row-b')).toHaveClass('snow-table-row-selected');
+      expect(screen.getByTestId('datatable-row-a')).not.toHaveClass('snow-table-row-selected');
+    });
+
+    it('does not open the row when the checkbox or its cell is clicked', async () => {
+      const user = userEvent.setup();
+      const onRowClick = vi.fn();
+      renderWithProviders(
+        <DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} onRowClick={onRowClick} />
+      );
+
+      await user.click(rowBox('a'));
+      await user.click(rowBox('a').closest('td') as HTMLElement);
+      expect(onRowClick).not.toHaveBeenCalled();
+
+      await user.click(screen.getByText('Alpha'));
+      expect(onRowClick).toHaveBeenCalledWith(mockData[0]);
+    });
+
+    it('toggles with the keyboard', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      rowBox('c').focus();
+      await user.keyboard(' ');
+      expect(rowBox('c')).toBeChecked();
+      await user.keyboard(' ');
+      expect(rowBox('c')).not.toBeChecked();
+    });
+
+    it('header checkbox selects the rows of the current page only, then clears them', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[clickAction()]}
+          pagination={{ pageIndex: 0, pageSize: 2 }}
+          onPaginationChange={() => {}}
+        />
+      );
+
+      await user.click(headerBox());
+      expect(checkedIds()).toEqual(['a', 'b']);
+      expect(count()).toBe('2 selected');
+      expect(headerBox()).toBeChecked();
+      expect(headerBox().indeterminate).toBe(false);
+
+      await user.click(headerBox());
+      expect(checkedIds()).toEqual([]);
+      expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument();
+    });
+
+    it('header checkbox completes a partial selection', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      await user.click(rowBox('d'));
+      await user.click(headerBox());
+
+      expect(checkedIds()).toEqual(['a', 'b', 'c', 'd', 'e']);
+    });
+
+    it('shift-click selects the range since the previous toggle', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      await user.click(rowBox('b'));
+      await user.keyboard('{Shift>}');
+      await user.click(rowBox('d'));
+      await user.keyboard('{/Shift}');
+      expect(checkedIds()).toEqual(['b', 'c', 'd']);
+
+      // A plain click afterwards toggles one row only.
+      await user.click(rowBox('c'));
+      expect(checkedIds()).toEqual(['b', 'd']);
+    });
+
+    it('clears the selection from the bar', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      await user.click(headerBox());
+      await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+
+      expect(checkedIds()).toEqual([]);
+      expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument();
+    });
+
+    it('disables the header checkbox while loading or when there is no row', () => {
+      const { rerender } = renderWithProviders(
+        <DataTable data={[]} columns={columns} bulkActions={[clickAction()]} isLoading />
+      );
+      expect(headerBox()).toBeDisabled();
+
+      rerender(<DataTable data={[]} columns={columns} bulkActions={[clickAction()]} />);
+      expect(headerBox()).toBeDisabled();
+    });
+  });
+
+  describe('selection only holds rows on screen', () => {
+    const paged = (pageIndex: number, extra: Partial<Parameters<typeof DataTable<TestItem>>[0]> = {}) => (
+      <DataTable
+        data={mockData}
+        columns={columns}
+        bulkActions={[clickAction()]}
+        pagination={{ pageIndex, pageSize: 2 }}
+        onPaginationChange={() => {}}
+        {...extra}
+      />
+    );
+
+    it('drops the selection on a page change, and does not bring it back', async () => {
+      const user = userEvent.setup();
+      const { rerender } = renderWithProviders(paged(0));
+
+      await user.click(rowBox('a'));
+      expect(count()).toBe('1 selected');
+
+      rerender(paged(1));
+      await waitFor(() => expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument());
+
+      rerender(paged(0));
+      expect(rowBox('a')).not.toBeChecked();
+    });
+
+    it('keeps a selected row that a search leaves on screen, drops one it hides', async () => {
+      const user = userEvent.setup();
+      const searched = (globalFilter: string) => (
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[clickAction()]}
+          enableGlobalSearch
+          searchMode="contains"
+          globalFilter={globalFilter}
+          onGlobalFilterChange={() => {}}
+        />
+      );
+      const { rerender } = renderWithProviders(searched(''));
+
+      await user.click(rowBox('a'));
+      await user.click(rowBox('b'));
+      expect(count()).toBe('2 selected');
+
+      rerender(searched('alp'));
+      await waitFor(() => expect(count()).toBe('1 selected'));
+      expect(rowBox('a')).toBeChecked();
+
+      // Back to the full list: the hidden row was deselected for good.
+      rerender(searched(''));
+      expect(count()).toBe('1 selected');
+      expect(rowBox('b')).not.toBeChecked();
+    });
+
+    it('keeps the selection when a sort leaves the same rows on screen', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      await user.click(rowBox('a'));
+      await user.click(screen.getByRole('columnheader', { name: 'Name' }));
+      expect(screen.getAllByRole('checkbox', { name: 'Select row' })[0]).toBe(rowBox('a'));
+      await user.click(screen.getByRole('columnheader', { name: 'Name' }));
+      expect(screen.getAllByRole('checkbox', { name: 'Select row' })[0]).toBe(rowBox('e'));
+
+      expect(rowBox('a')).toBeChecked();
+      expect(count()).toBe('1 selected');
+    });
+
+    it('drops rows that a refetch removed', async () => {
+      const user = userEvent.setup();
+      const { rerender } = renderWithProviders(
+        <DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />
+      );
+
+      await user.click(rowBox('a'));
+      await user.click(rowBox('b'));
+
+      rerender(<DataTable data={mockData.slice(1)} columns={columns} bulkActions={[clickAction()]} />);
+
+      await waitFor(() => expect(count()).toBe('1 selected'));
+      expect(rowBox('b')).toBeChecked();
+    });
+
+    it('identifies rows without an id by object identity', async () => {
+      type Bare = { name: string };
+      const bareColumns: ColumnDef<Bare>[] = [{ accessorKey: 'name', header: 'Name' }];
+      const first: Bare[] = [{ name: 'One' }, { name: 'Two' }];
+      const action: BulkAction<Bare> = { type: 'click', icon: Icon, label: 'Export', onClick: vi.fn() };
+      const user = userEvent.setup();
+      const { rerender } = renderWithProviders(<DataTable data={first} columns={bareColumns} bulkActions={[action]} />);
+
+      await user.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0]);
+      expect(count()).toBe('1 selected');
+
+      // Same objects in a new array (react-query structural sharing): still selected.
+      rerender(<DataTable data={[...first]} columns={bareColumns} bulkActions={[action]} />);
+      expect(count()).toBe('1 selected');
+
+      // New objects: nothing guarantees the first row is the same record, so it is dropped.
+      rerender(<DataTable data={first.map(item => ({ ...item }))} columns={bareColumns} bulkActions={[action]} />);
+      await waitFor(() => expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument());
+    });
+  });
+
+  describe('bulk actions', () => {
+    it('hands the selected items, in display order, to a click action', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction(onClick)]} />);
+
+      await user.click(rowBox('c'));
+      await user.click(rowBox('a'));
+      await user.click(screen.getByRole('button', { name: 'Export' }));
+
+      expect(onClick).toHaveBeenCalledWith([mockData[0], mockData[2]], { clearSelection: expect.any(Function) });
+      // A click action owns its flow: the selection stays until it asks otherwise.
+      expect(count()).toBe('2 selected');
+
+      act(() => onClick.mock.calls[0][1].clearSelection());
+      expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument();
+    });
+
+    it('does not call the endpoint when the confirmation is refused', async () => {
+      const user = userEvent.setup();
+      const endpoint = vi.fn().mockResolvedValue('ok');
+      const withConfirm = vi.fn().mockResolvedValue(false);
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[{ type: 'endpoint', icon: Icon, label: 'Delete', endpoint, withConfirm }]}
+        />
+      );
+
+      await user.click(rowBox('a'));
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+      expect(withConfirm).toHaveBeenCalledWith([mockData[0]]);
+      expect(endpoint).not.toHaveBeenCalled();
+      expect(count()).toBe('1 selected');
+    });
+
+    it('shows a loading state, then clears the selection and calls onSuccess', async () => {
+      const user = userEvent.setup();
+      let resolve: (value: string) => void = () => {};
+      const endpoint = vi.fn(() => new Promise<string>(done => (resolve = done)));
+      const onSuccess = vi.fn();
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[
+            { type: 'endpoint', icon: Icon, label: 'Delete', endpoint, withConfirm: () => true, onSuccess },
+            clickAction(),
+          ]}
+        />
+      );
+
+      await user.click(rowBox('a'));
+      await user.click(rowBox('b'));
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+      const pending = await screen.findByRole('button', { name: 'Delete', busy: true });
+      expect(pending).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Clear selection' })).toBeDisabled();
+      expect(endpoint).toHaveBeenCalledWith([mockData[0], mockData[1]]);
+
+      await act(async () => resolve('done'));
+
+      expect(onSuccess).toHaveBeenCalledWith('done', [mockData[0], mockData[1]]);
+      expect(screen.queryByTestId('datatable-bulk-bar')).not.toBeInTheDocument();
+      expect(checkedIds()).toEqual([]);
+    });
+
+    it('keeps the selection and calls onError when the endpoint fails', async () => {
+      const user = userEvent.setup();
+      const error = { message: 'nope', status: 500 };
+      const onError = vi.fn();
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[
+            { type: 'endpoint', icon: Icon, label: 'Delete', endpoint: () => Promise.reject(error), onError },
+          ]}
+        />
+      );
+
+      await user.click(rowBox('a'));
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+      await waitFor(() => expect(onError).toHaveBeenCalledWith(error, [mockData[0]]));
+      expect(count()).toBe('1 selected');
+      expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled();
+    });
+
+    it('resolves a function action against the selection (hidden, disabled)', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[
+            items => ({
+              type: 'click',
+              icon: Icon,
+              label: 'Merge',
+              disabled: items.length < 2,
+              onClick: vi.fn(),
+            }),
+            items => ({
+              type: 'click',
+              icon: Icon,
+              label: 'Rename',
+              hidden: items.length !== 1,
+              onClick: vi.fn(),
+            }),
+          ]}
+        />
+      );
+
+      await user.click(rowBox('a'));
+      expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Rename' })).toBeInTheDocument();
+
+      await user.click(rowBox('b'));
+      expect(screen.getByRole('button', { name: 'Merge' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument();
+    });
+
+    it('puts dropdown actions behind a "More actions" menu', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[{ type: 'click', icon: Icon, label: 'Archive', display: 'dropdown', onClick }]}
+        />
+      );
+
+      await user.click(rowBox('a'));
+      expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'More actions' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
+
+      expect(onClick).toHaveBeenCalledWith([mockData[0]], expect.anything());
+    });
+  });
+
+  describe('the checkbox column is not a data column', () => {
+    it('is not offered in the column configuration', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <DataTable
+          data={mockData}
+          columns={columns}
+          bulkActions={[clickAction()]}
+          enableColumnConfiguration
+          columnConfigCookieSuffix="row-selection"
+        />
+      );
+
+      const topbar = screen.getByTestId('datatable').querySelector('.snow-topbar-right') as HTMLElement;
+      await user.click(within(topbar).getByRole('button'));
+
+      const items = await screen.findAllByRole('menuitemcheckbox');
+      expect(items.map(item => item.textContent)).toEqual(['Name']);
+      expect(rowBox('a')).toBeInTheDocument();
+    });
+
+    it('has no header label, no sort handle and no card label', () => {
+      renderWithProviders(<DataTable data={mockData} columns={columns} bulkActions={[clickAction()]} />);
+
+      const headerCell = headerBox().closest('th') as HTMLElement;
+      expect(headerCell.querySelector('h3')).toBeNull();
+      expect(headerCell.querySelector('.snow-sort-icon')).toBeNull();
+
+      const cell = rowBox('a').closest('td') as HTMLElement;
+      expect(cell).toHaveClass('snow-table-select-cell');
+      expect(cell.querySelector('.snow-responsive-cell-label')).toBeNull();
+    });
+
+    it('gets a skeleton cell while loading, like any column', () => {
+      renderWithProviders(<DataTable data={[]} columns={columns} bulkActions={[clickAction()]} isLoading />);
+
+      const firstRow = screen.getByTestId('datatable-loading').querySelector('tr') as HTMLElement;
+      expect(firstRow.querySelectorAll('td')).toHaveLength(2);
+    });
+  });
+});
