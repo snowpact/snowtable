@@ -23,6 +23,13 @@ const defaultTranslations = {
   'dataTable.apply': 'Apply',
   'dataTable.prevMonth': 'Previous month',
   'dataTable.nextMonth': 'Next month',
+  'dataTable.selectAll': 'Select all',
+  'dataTable.selectRow': 'Select row',
+  'dataTable.selected': 'selected',
+  'dataTable.onThisPage': 'on this page',
+  'dataTable.clearSelection': 'Clear selection',
+  'dataTable.bulkActions': 'Bulk actions',
+  'dataTable.moreActions': 'More actions',
 } satisfies Record<string, string>;
 
 /**

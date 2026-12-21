@@ -113,6 +113,40 @@ export type TableAction<T, K = unknown> =
   | ((item: T) => ClickAction<T> | LinkAction<T> | EndpointAction<T, K>);
 
 // ============================================
+// Bulk Action Types (row selection)
+// ============================================
+
+/** Helpers handed to a bulk click action, which owns its own flow (dialog, navigation, ...). */
+export type BulkActionContext = {
+  clearSelection: () => void;
+};
+
+export type BulkClickAction<T> = BaseAction & {
+  type: 'click';
+  onClick: (items: T[], context: BulkActionContext) => void;
+};
+
+export type BulkEndpointAction<T, K> = BaseAction & {
+  type: 'endpoint';
+  endpoint: (items: T[]) => Promise<K>;
+  /** Optional confirmation - if returns false, endpoint is not called */
+  withConfirm?: (items: T[]) => Promise<boolean> | boolean;
+  /** Called once the endpoint resolved; the selection is already cleared. */
+  onSuccess?: (data: K, items: T[]) => void;
+  /** Called when the endpoint rejected; the selection is kept so the user can retry. */
+  onError?: (error: ErrorResponse, items: T[]) => void;
+};
+
+/**
+ * An action applied to every selected row. The function form receives the selected rows, to
+ * hide or disable the action depending on them.
+ */
+export type BulkAction<T, K = unknown> =
+  | BulkClickAction<T>
+  | BulkEndpointAction<T, K>
+  | ((items: T[]) => BulkClickAction<T> | BulkEndpointAction<T, K>);
+
+// ============================================
 // UI Options (passed through to DataTable)
 // ============================================
 
@@ -191,6 +225,11 @@ export interface BaseSnowTableProps<T extends Record<string, unknown>, K = unkno
   defaultSortBy?: string;
   defaultSortOrder?: 'asc' | 'desc';
   defaultPageSize?: number;
+  /**
+   * Turns on row selection: a checkbox per row and in the header, and a bar of these actions while
+   * rows are selected. Rows are identified by their `id`; the selection is kept across pages.
+   */
+  bulkActions?: BulkAction<T, K>[];
   /**
    * Persist table state (prefilter, pagination, search, filters, sorting) in URL query params
    * (`dt_prefilter`, `dt_page`, `dt_pageSize`, `dt_search`, `dt_filters`, `dt_sortBy`, `dt_sortDesc`).

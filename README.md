@@ -60,6 +60,13 @@ setupSnowTable({
 | `dataTable.searchFilters`        | "Search..."        |
 | `dataTable.searchEmpty`          | "No results found" |
 | `dataTable.selectFilter`         | "Select..."        |
+| `dataTable.selectAll`            | "Select all"       |
+| `dataTable.selectRow`            | "Select row"       |
+| `dataTable.selected`             | "selected"         |
+| `dataTable.onThisPage`           | "on this page"     |
+| `dataTable.clearSelection`       | "Clear selection"  |
+| `dataTable.bulkActions`          | "Bulk actions"     |
+| `dataTable.moreActions`          | "More actions"     |
 
 Override static keys without i18n:
 ```tsx
@@ -408,6 +415,103 @@ actions={[
 
 ---
 
+## Row Selection & Bulk Actions
+
+Pass `bulkActions` and the table gets a checkbox per row, a "select all" checkbox in the header and a
+bar of actions that applies to the selected rows. No other prop: without `bulkActions`, nothing changes.
+
+```tsx
+<SnowServerDataTable
+  queryKey={['users']}
+  fetchServerEndpoint={fetchUsers}
+  columnConfig={columns}
+  bulkActions={[
+    {
+      type: 'endpoint',
+      icon: TrashIcon,
+      label: 'Delete',
+      endpoint: (users) => api.deleteUsers(users.map(user => user.id)),
+      withConfirm: (users) => confirmDialog(`Delete ${users.length} users?`),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+      onError: (error) => toast.error(error.message),
+    },
+    {
+      type: 'click',
+      icon: MailIcon,
+      label: 'Send email',
+      onClick: (users, { clearSelection }) => openEmailDialog(users, { onSent: clearSelection }),
+    },
+  ]}
+/>
+```
+
+Bulk actions mirror the row [actions](#actions), with the selected rows instead of one item:
+
+- **`endpoint`** — optional `withConfirm`, then the bar is disabled and the button shows a spinner
+  while the promise is pending. On success the selection is cleared, then `onSuccess(data, items)`
+  runs. On failure the selection is **kept** (so the user can retry) and `onError(error, items)` runs.
+- **`click`** — you own the flow (dialog, navigation…), so the selection is left alone; call
+  `clearSelection()` from the second argument when you are done.
+- `icon`, `label`, `disabled`, `hidden`, `className` and `display: 'dropdown'` (moves the action into
+  a "More actions" menu) work as for row actions. Labels are shown by default; pass
+  `showLabel: false` for an icon-only button.
+- An action can be a function of the selection: `(users) => ({ ..., disabled: users.some(u => u.locked) })`.
+
+### What stays selected
+
+**The selection is kept across pages, search, filters and sort**, and the bar always says what it
+holds. This is what most data grids and design systems do (AG Grid, Kendo, PatternFly, Shopify,
+Semrush): the header checkbox is about the page, the count is about the whole selection.
+
+| Event                              | Selection                                                    |
+| ---------------------------------- | ------------------------------------------------------------ |
+| Page or page size change           | Kept. The bar reads "5 selected, 2 on this page"             |
+| Search, filter, prefilter, sort    | Kept, with the same wording when some rows are not listed    |
+| Refetch                            | Kept; actions get the refreshed version of the rows on screen |
+| Bulk endpoint succeeded            | The rows it was given are deselected                         |
+| "Clear selection"                  | Cleared, every page included                                 |
+
+- After a successful endpoint only the rows it was given are deselected; a row ticked while the
+  request was running stays selected.
+- Actions receive **every selected row**, in the order they were selected, including rows of other
+  pages. For those the table hands over the item as it was when it was selected.
+- The bar stays visible as long as something is selected, even when none of it is on screen
+  ("3 selected, 0 on this page"), so a selection can never be invisible.
+- The header checkbox selects or deselects **the rows of the current page** and leaves the rest of the
+  selection alone. It is named "Select all on this page" when the list has other pages
+  (`dataTable.onThisPage`), shows a partial state when only some rows of the page are selected, and a
+  click then completes the page. Shift-click selects the range since the previous click.
+- A row deleted by something else than a bulk action stays in the selection until it is cleared: the
+  table cannot tell a deleted row from one that is on another page. Your endpoint should tolerate it.
+- There is no "select all N results" yet: selecting more than a page means visiting the pages, or
+  raising the page size. The selection is not persisted by `persistState`.
+
+### Row identity
+
+Rows are identified by their `id` (same convention as `activeRowId`), so a selection survives a
+refetch that returns new objects. Rows without an `id` are identified by object identity: they stay
+selected only while the very same object is on screen (no selection across pages). Ids must be
+unique: two rows sharing an `id` are selected together. With `bulkActions`, TanStack row ids — and the
+`datatable-row-<id>` test ids — are the row `id` instead of the row index.
+
+### Layout
+
+- The bar is laid **over the column headers**, in the same row and at the same height: nothing moves
+  when it appears. Sorting is out of reach while rows are selected; clear the selection first.
+- The checkbox column is pinned to the left edge when the table scrolls horizontally. It is not a data
+  column: it cannot be hidden, sorted or searched and is absent from the column configuration menu.
+- In responsive card mode, the header checkbox becomes a strip above the cards ("Select all", then
+  the count and icon-only actions), sticky at `--snow-table-sticky-top` (default `0px` — set it to
+  the height of a fixed app header). Each card starts with its checkbox.
+- Clicking a checkbox, or anywhere in its cell, never triggers `onRowClick`.
+
+Styling hooks: `.snow-table-select-cell`, `.snow-checkbox`, `.snow-table-row-selected`,
+`.snow-bulk-bar`, `.snow-bulk-count`, `.snow-bulk-btn`, `.snow-bulk-clear`,
+`.snow-table-header-selecting` (on `<thead>` while rows are selected). Colors derive from
+`--snow-table-primary`.
+
+---
+
 ## Search & Prefilters
 
 > Column filters (categorical / text / date-range) have their own section: **[Filters](#filters)**.
@@ -606,6 +710,7 @@ const columns: SnowColumnConfig<User>[] = [
 | `fetchAllItemsEndpoint`     | `() => Promise<T[]>`    | Required | Data fetching function          |
 | `columnConfig`              | `SnowColumnConfig<T>[]` | Required | Column definitions              |
 | `actions`                   | `TableAction<T>[]`      | -        | Row actions                     |
+| `bulkActions`               | `BulkAction<T>[]`       | -        | Row selection + bulk actions — see [Row Selection & Bulk Actions](#row-selection--bulk-actions) |
 | `filters`                   | `FilterConfig<T>[]`     | -        | Column filters                  |
 | `prefilters`                | `PreFilter[]`           | -        | Tab filters                     |
 | `prefilterFn`               | `(item, id) => boolean` | -        | Client-side prefilter logic     |

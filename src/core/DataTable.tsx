@@ -27,6 +27,7 @@ import { getT } from '../registry';
 import type { SearchMode } from '../utils';
 import { cn, fuzzyFilter, containsFilter, dateRangeFilter, textFilter } from '../utils';
 
+import { BulkActionBar } from './BulkActionBar';
 import { ColumnConfiguration } from './ColumnConfiguration';
 import { PageSizeSelector } from './PageSizeSelector';
 import { DEFAULT_PAGE_SIZES, Pagination } from './Pagination';
@@ -37,7 +38,8 @@ import { FilterControl } from './FilterControl';
 import { SortButton } from './SortButton';
 import { TableRow } from './TableRow';
 import { SubHeaderRow } from './SubHeaderRow';
-import type { SnowSubHeader, SnowSubHeaderContext } from '../types';
+import { getSelectableRowId, SELECT_COLUMN_ID, SelectionCheckbox, useRowSelection, useSelectedItems } from './rowSelection';
+import type { BulkAction, SnowSubHeader, SnowSubHeaderContext } from '../types';
 
 /**
  * Pre-rendered topbar elements passed to {@link DataTableProps.renderTopbar}.
@@ -133,6 +135,14 @@ export type DataTableProps<T extends object> = {
     emptyTitle?: string;
   };
 
+  // === ROW SELECTION ===
+  /**
+   * Turns on row selection (checkbox column + bar of these actions while rows are selected).
+   * Rows are identified by their `id`; the selection is kept across pages, search, filters and sort.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  bulkActions?: BulkAction<T, any>[];
+
   // === SUB-HEADER ===
   /** Render a sub-header row under the column headers. See {@link SnowSubHeaderContext}. */
   subHeader?: (ctx: SnowSubHeaderContext<T>) => SnowSubHeader<T>;
@@ -208,6 +218,8 @@ export function DataTable<Data extends object>({
   enableResponsive = true,
   actionsMode = 'hover',
   texts,
+  // Row selection
+  bulkActions,
   // Sub-header
   subHeader,
   // Topbar
@@ -300,9 +312,12 @@ export function DataTable<Data extends object>({
     onRowClickRef.current?.(rowData);
   }, []);
 
-  const table = useReactTable({
+  const selectionEnabled = !!bulkActions && bulkActions.length > 0;
+  const selection = useRowSelection<Data>(selectionEnabled, columns);
+
+  const table = useReactTable<Data>({
     data,
-    columns,
+    columns: selection.columns,
     pageCount: serverSideMode ? pageCount : undefined,
     state: {
       pagination,
@@ -310,7 +325,11 @@ export function DataTable<Data extends object>({
       globalFilter: !serverSideMode && enableGlobalSearch ? globalFilter : undefined,
       columnFilters: !serverSideMode && filters?.length ? tanstackColumnFilters : undefined,
       columnVisibility: enableColumnConfiguration ? columnVisibility : undefined,
+      rowSelection: selectionEnabled ? selection.state : undefined,
     },
+    // Selection needs ids that survive a refetch; left untouched (row index) when it is off
+    enableRowSelection: selectionEnabled,
+    getRowId: selectionEnabled ? getSelectableRowId : undefined,
     onPaginationChange,
     onSortingChange: enableSorting ? onSortingChange : undefined,
     onColumnVisibilityChange: enableColumnConfiguration ? onColumnVisibilityChange : undefined,
@@ -375,6 +394,10 @@ export function DataTable<Data extends object>({
     pagination.pageIndex,
     onPaginationChange,
   ]);
+
+  const pageRows = table.getRowModel().rows;
+  const { items: selectedItems, onPageCount: selectedOnPage } = useSelectedItems(selection, pageRows);
+  const isAllPageSelected = pageRows.length > 0 && selectedOnPage === pageRows.length;
 
   const displayAdvancedBar =
     enableGlobalSearch ||
@@ -526,11 +549,50 @@ export function DataTable<Data extends object>({
         )}
       >
         <table className="snow-table" data-testid="datatable-table">
-          <thead className={cn('snow-table-header', enableResponsive && 'snow-responsive-thead')}>
+          <thead
+            className={cn(
+              'snow-table-header',
+              enableResponsive && 'snow-responsive-thead',
+              selectionEnabled && 'snow-table-header-selectable',
+              selectedItems.length > 0 && 'snow-table-header-selecting'
+            )}
+          >
             {table.getHeaderGroups().map(headerGroup => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map(header => {
                   const meta = header.column.columnDef?.meta;
+                  if (bulkActions && header.column.id === SELECT_COLUMN_ID) {
+                    // Said in words wherever the selection is narrower than the list: it is this page's.
+                    const hasOtherPages = totalCount > pageRows.length;
+                    const selectAllLabel = hasOtherPages
+                      ? `${t('dataTable.selectAll')} ${t('dataTable.onThisPage')}`
+                      : t('dataTable.selectAll');
+                    return (
+                      <th
+                        key={header.id}
+                        className="snow-table-header-cell snow-table-select-cell"
+                        aria-label={selectAllLabel}
+                      >
+                        <SelectionCheckbox
+                          checked={isAllPageSelected}
+                          indeterminate={selectedOnPage > 0 && !isAllPageSelected}
+                          disabled={isLoading || pageRows.length === 0}
+                          label={selectAllLabel}
+                          data-testid="datatable-select-all"
+                          onChange={selection.togglePage}
+                        >
+                          <span className="snow-select-all-text">{selectAllLabel}</span>
+                        </SelectionCheckbox>
+                        <BulkActionBar
+                          items={selectedItems}
+                          actions={bulkActions}
+                          onClear={selection.clear}
+                          onDeselect={selection.deselect}
+                          onPageCount={selectedOnPage}
+                        />
+                      </th>
+                    );
+                  }
                   return (
                   <th
                     key={header.id}
@@ -570,8 +632,11 @@ export function DataTable<Data extends object>({
             <tbody className="snow-divide-y snow-divide-border" data-testid="datatable-loading">
               {Array.from({ length: pagination.pageSize > 10 ? 10 : pagination.pageSize }).map((_, index) => (
                 <tr key={index} className={cn({ 'snow-table-row-alternate': index % 2 === 1 })}>
-                  {columns.map((_column, colIndex) => (
-                    <td key={`skeleton-table-${colIndex}`} className="snow-table-cell">
+                  {selection.columns.map((column, colIndex) => (
+                    <td
+                      key={`skeleton-table-${colIndex}`}
+                      className={cn('snow-table-cell', column.id === SELECT_COLUMN_ID && 'snow-table-select-cell')}
+                    >
                       <Skeleton className="snow-h-4 snow-w-full" />
                     </td>
                   ))}
@@ -583,7 +648,7 @@ export function DataTable<Data extends object>({
               className={cn('snow-divide-y snow-divide-border', enableResponsive && 'snow-responsive-tbody')}
               data-testid="datatable-body"
             >
-              {table.getRowModel().rows.map((row, rowIndex) => {
+              {pageRows.map((row, rowIndex) => {
                 const isActive =
                   activeRowId !== undefined && 'id' in row.original && activeRowId === row.original.id;
                 return (
@@ -592,6 +657,7 @@ export function DataTable<Data extends object>({
                     row={row}
                     rowIndex={rowIndex}
                     isActive={isActive}
+                    isSelected={selectionEnabled && row.getIsSelected()}
                     onRowClick={onRowClick ? stableOnRowClick : undefined}
                     enableResponsive={enableResponsive}
                     visibleColumnsKey={visibleColumnsKey}

@@ -193,6 +193,21 @@ export function ConfigPanel({ config, onToggle, onModeChange, onActionsModeChang
             </div>
           </label>
 
+          <label className="flex items-start gap-3 cursor-pointer mb-3">
+            <input
+              type="checkbox"
+              checked={config.enableBulkActions}
+              onChange={() => onToggle('enableBulkActions')}
+              className="w-4 h-4 mt-1 text-blue-500 rounded focus:ring-blue-500"
+            />
+            <div>
+              <span className="font-medium">Row Selection (bulkActions)</span>
+              <p className="text-xs text-gray-400">
+                Checkboxes + a bar of bulk actions over the header
+              </p>
+            </div>
+          </label>
+
           <div className="mb-3">
             <span className="font-medium block mb-1">Actions Column (actionsMode)</span>
             <select

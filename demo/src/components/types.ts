@@ -10,6 +10,7 @@ export interface DemoConfig {
   enableRowClick: boolean;
   customTopbarOrder: boolean;
   enableSubHeader: boolean;
+  enableBulkActions: boolean;
   actionsMode: 'hover' | 'visible';
   mobilePreview: boolean;
 }

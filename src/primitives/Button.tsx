@@ -15,6 +15,8 @@ export interface ButtonProps {
   className?: string;
   type?: 'button' | 'submit' | 'reset';
   title?: string;
+  'aria-label'?: string;
+  'aria-busy'?: boolean;
   'data-testid'?: string;
 }
 

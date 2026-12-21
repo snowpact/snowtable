@@ -2,6 +2,7 @@
  * Core DataTable components
  */
 
+export { BulkActionBar, type BulkActionBarProps } from './BulkActionBar';
 export { ColumnConfiguration, type ColumnConfigurationProps } from './ColumnConfiguration';
 export { DataTable, type DataTableProps, type TopbarElements } from './DataTable';
 export { PageSizeSelector, type PageSizeSelectorProps } from './PageSizeSelector';
