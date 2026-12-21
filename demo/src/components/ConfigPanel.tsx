@@ -208,6 +208,21 @@ export function ConfigPanel({ config, onToggle, onModeChange, onActionsModeChang
             </div>
           </label>
 
+          <label className="flex items-start gap-3 cursor-pointer mb-3">
+            <input
+              type="checkbox"
+              checked={config.enableViewToggle}
+              onChange={() => onToggle('enableViewToggle')}
+              className="w-4 h-4 mt-1 text-blue-500 rounded focus:ring-blue-500"
+            />
+            <div>
+              <span className="font-medium">View Toggle (enableViewToggle)</span>
+              <p className="text-xs text-gray-400">
+                On narrow tables, a button to switch cards / table
+              </p>
+            </div>
+          </label>
+
           <div className="mb-3">
             <span className="font-medium block mb-1">Actions Column (actionsMode)</span>
             <select

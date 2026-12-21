@@ -165,6 +165,11 @@ export interface DataTableUIOptions<T extends object> {
   enablePagination?: boolean;
   enableResponsive?: boolean;
   /**
+   * Adds a button, on narrow tables only, to switch between the responsive cards and the plain
+   * table scrolled horizontally. The choice is remembered per browser. Needs `enableResponsive`.
+   */
+  enableViewToggle?: boolean;
+  /**
    * How the actions column is displayed:
    * - `'hover'` (default): pinned to the right edge and revealed on row hover (no reserved
    *   column width), so actions stay reachable when the table scrolls horizontally.

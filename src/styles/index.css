@@ -1680,3 +1680,18 @@
     padding: 0 0 0.5rem;
   }
 }
+
+/* =============================================
+   VIEW TOGGLE (enableViewToggle)
+   Only useful while the table is narrow enough for the card mode.
+   ============================================= */
+.snow-view-toggle {
+  width: 2rem;
+  padding: 0;
+}
+
+@container snow-table (min-width: 640px) {
+  .snow-view-toggle {
+    display: none;
+  }
+}

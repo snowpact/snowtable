@@ -151,5 +151,25 @@ export const Columns = (props: IconProps) => (
   </Icon>
 );
 
+export const Table = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 3v18" />
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M3 9h18" />
+    <path d="M3 15h18" />
+  </Icon>
+);
+
+export const LayoutList = (props: IconProps) => (
+  <Icon {...props}>
+    <rect width="7" height="7" x="3" y="3" rx="1" />
+    <rect width="7" height="7" x="3" y="14" rx="1" />
+    <path d="M14 4h7" />
+    <path d="M14 9h7" />
+    <path d="M14 15h7" />
+    <path d="M14 20h7" />
+  </Icon>
+);
+
 // Alias for compatibility
 export const ChevronDownIcon = ChevronDown;

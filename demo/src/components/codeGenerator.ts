@@ -96,6 +96,7 @@ export function generateTableCode(config: DemoConfig): string {
   if (config.enableSubHeader) {
     props.push(`subHeader={({ rows }) => ({ teamSize: \`Total : \${rows.reduce((sum, u) => sum + u.teamSize, 0)}\` })}`);
   }
+  if (config.enableViewToggle) props.push(`enableViewToggle`);
   if (config.enableBulkActions) {
     props.push(`bulkActions={[
     {
