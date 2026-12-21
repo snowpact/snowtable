@@ -228,6 +228,7 @@ export function App() {
     customTopbarOrder: false,
     enableSubHeader: false,
     enableBulkActions: true,
+    enableResponsive: true,
     actionsMode: 'hover',
     mobilePreview: false,
   });
@@ -377,6 +378,7 @@ export function App() {
     enableSorting: config.enableSorting,
     enableColumnConfiguration: config.enableColumnConfiguration,
     actionsMode: config.actionsMode,
+    enableResponsive: config.enableResponsive,
     persistState: config.persistState,
     defaultPageSize: 10,
     paginationSizes: [10, 25, 50, 100],

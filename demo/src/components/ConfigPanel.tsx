@@ -208,6 +208,21 @@ export function ConfigPanel({ config, onToggle, onModeChange, onActionsModeChang
             </div>
           </label>
 
+          <label className="flex items-start gap-3 cursor-pointer mb-3">
+            <input
+              type="checkbox"
+              checked={config.enableResponsive}
+              onChange={() => onToggle('enableResponsive')}
+              className="w-4 h-4 mt-1 text-blue-500 rounded focus:ring-blue-500"
+            />
+            <div>
+              <span className="font-medium">Cards by default (enableResponsive)</span>
+              <p className="text-xs text-gray-400">
+                Default view of a narrow table; the user can switch from the top bar
+              </p>
+            </div>
+          </label>
+
           <div className="mb-3">
             <span className="font-medium block mb-1">Actions Column (actionsMode)</span>
             <select

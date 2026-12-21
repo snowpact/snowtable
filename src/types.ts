@@ -163,6 +163,10 @@ export interface DataTableUIOptions<T extends object> {
   enableSorting?: boolean;
   enableColumnConfiguration?: boolean;
   enablePagination?: boolean;
+  /**
+   * Default view of a narrow table: `true` (default) for the responsive cards, `false` for the
+   * plain table scrolled horizontally. The user can switch from the top bar; their choice wins.
+   */
   enableResponsive?: boolean;
   /**
    * How the actions column is displayed:

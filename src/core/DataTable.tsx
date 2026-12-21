@@ -37,6 +37,7 @@ import type { FilterConfig } from './SingleFilterDropdown';
 import { FilterControl } from './FilterControl';
 import { SortButton } from './SortButton';
 import { TableRow } from './TableRow';
+import { useMobileView, ViewToggle } from './viewToggle';
 import { SubHeaderRow } from './SubHeaderRow';
 import { getSelectableRowId, SELECT_COLUMN_ID, SelectionCheckbox, useRowSelection, useSelectedItems } from './rowSelection';
 import type { BulkAction, SnowSubHeader, SnowSubHeaderContext } from '../types';
@@ -64,6 +65,8 @@ export type TopbarElements = {
   filtersToggle: ReactNode;
   /** Column visibility configuration button. `null` if disabled. */
   columnConfiguration: ReactNode;
+  /** Cards / table switch. Always provided; hidden by CSS unless the table is narrow. */
+  viewToggle?: ReactNode;
 };
 
 export type DataTableProps<T extends object> = {
@@ -121,6 +124,7 @@ export type DataTableProps<T extends object> = {
   enableElementLabel?: boolean;
   enablePagination?: boolean;
   paginationSizes?: number[];
+  /** Default view of a narrow table (cards when `true`); the user's own choice wins. */
   enableResponsive?: boolean;
   /**
    * How the actions column is displayed:
@@ -215,7 +219,7 @@ export function DataTable<Data extends object>({
   enableElementLabel = true,
   enablePagination = true,
   paginationSizes,
-  enableResponsive = true,
+  enableResponsive: enableResponsiveProp = true,
   actionsMode = 'hover',
   texts,
   // Row selection
@@ -239,6 +243,10 @@ export function DataTable<Data extends object>({
   const [internalSorting, setInternalSorting] = useState<SortingState>([]);
   const [internalColumnVisibility, setInternalColumnVisibility] = useState<VisibilityState>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // `enableResponsive` only sets the default view of a narrow table: the user's choice wins.
+  const [mobileView, setMobileView] = useMobileView(enableResponsiveProp ? 'cards' : 'table');
+  const enableResponsive = mobileView === 'cards';
 
   // Effective values (external prop OR internal state)
   const pagination = externalPagination ?? internalPagination;
@@ -484,6 +492,7 @@ export function DataTable<Data extends object>({
     columnConfiguration: enableColumnConfiguration ? (
       <ColumnConfiguration table={table} cookieSuffix={columnConfigCookieSuffix} />
     ) : null,
+    viewToggle: <ViewToggle view={mobileView} onChange={setMobileView} />,
   };
 
   // Signature of the visible columns (ids + order). Passed to every memoized TableRow so a
@@ -501,7 +510,7 @@ export function DataTable<Data extends object>({
 
       {displayAdvancedBar && (
         <>
-          <div className="snow-table-top-bar">
+          <div className={cn('snow-table-top-bar', !renderTopbar && !hasFilters && 'snow-table-top-bar-compact')}>
             {renderTopbar ? (
               renderTopbar(topbarElements)
             ) : (
@@ -516,6 +525,7 @@ export function DataTable<Data extends object>({
                 <div className="snow-topbar-right">
                   {topbarElements.filtersToggle}
                   {topbarElements.columnConfiguration}
+                  {topbarElements.viewToggle}
                 </div>
               </>
             )}

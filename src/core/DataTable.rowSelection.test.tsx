@@ -597,7 +597,7 @@ describe('DataTable row selection', () => {
       );
 
       const topbar = screen.getByTestId('datatable').querySelector('.snow-topbar-right') as HTMLElement;
-      await user.click(within(topbar).getByRole('button'));
+      await user.click(within(topbar).getAllByRole('button')[0]);
 
       const items = await screen.findAllByRole('menuitemcheckbox');
       expect(items.map(item => item.textContent)).toEqual(['Name']);

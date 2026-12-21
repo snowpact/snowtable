@@ -151,5 +151,23 @@ export const Columns = (props: IconProps) => (
   </Icon>
 );
 
+export const List = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3 5h.01" />
+    <path d="M3 12h.01" />
+    <path d="M3 19h.01" />
+    <path d="M8 5h13" />
+    <path d="M8 12h13" />
+    <path d="M8 19h13" />
+  </Icon>
+);
+
+export const Cards = (props: IconProps) => (
+  <Icon {...props}>
+    <rect width="20" height="6" x="2" y="4" rx="2" />
+    <rect width="20" height="6" x="2" y="14" rx="2" />
+  </Icon>
+);
+
 // Alias for compatibility
 export const ChevronDownIcon = ChevronDown;

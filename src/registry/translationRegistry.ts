@@ -30,6 +30,8 @@ const defaultTranslations = {
   'dataTable.clearSelection': 'Clear selection',
   'dataTable.bulkActions': 'Bulk actions',
   'dataTable.moreActions': 'More actions',
+  'dataTable.showAsTable': 'Show as table',
+  'dataTable.showAsCards': 'Show as cards',
 } satisfies Record<string, string>;
 
 /**

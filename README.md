@@ -67,6 +67,8 @@ setupSnowTable({
 | `dataTable.clearSelection`       | "Clear selection"  |
 | `dataTable.bulkActions`          | "Bulk actions"     |
 | `dataTable.moreActions`          | "More actions"     |
+| `dataTable.showAsTable`          | "Show as table"    |
+| `dataTable.showAsCards`          | "Show as cards"    |
 
 Override static keys without i18n:
 ```tsx
@@ -724,6 +726,7 @@ const columns: SnowColumnConfig<User>[] = [
 | `defaultSortOrder`          | `'asc' \| 'desc'`       | `'asc'`  | Initial sort direction          |
 | `className`                 | `string`                 | -        | CSS class on root wrapper (scoped theming) |
 | `subHeader`                 | `(ctx) => Partial<Record<keyof T, ReactNode>>` | -        | Row under the header (subtotals) — see [Sub-header row](#sub-header-subtotals-row) |
+| `enableResponsive`          | `boolean`               | `true`   | Default view of a narrow table: cards (`true`) or plain table (`false`); the user can switch — see [Cards or table on narrow screens](#cards-or-table-on-narrow-screens) |
 | `actionsMode`               | `'hover' \| 'visible'` | `'hover'` | Actions display: `'hover'` (pinned, revealed on hover, reserves no width) or `'visible'` (normal column) |
 
 ### SnowServerDataTable Props
@@ -815,6 +818,33 @@ Pass **`actionsMode="visible"`** for a normal, visible actions column:
 
 Styling hooks: `.snow-sticky-actions` (added to the scroll wrapper in `'hover'` mode) and
 `.snow-table-actions-cell` (on the actions column's cells).
+
+## Cards or table on narrow screens
+
+Below 640px of table width, each row is shown as a card. Cards read well but hide the columns'
+alignment, and some users would rather keep the table and scroll it sideways. So the choice is
+theirs: on a narrow table, the top bar has a two-icon switch between the cards and the plain table,
+with the current view highlighted.
+
+- `enableResponsive` sets the **default view** of a narrow table: cards (`true`, the default) or the
+  plain table (`false`).
+- The user's choice wins over that default. It is remembered in `localStorage`
+  (`snowtable-mobile-view`), once per browser and for every table, and tables on the same page
+  follow it at once. Switching a table back to its own default forgets the choice, so every table
+  returns to its default.
+- On a narrow table without `filters`, the default top bar puts the buttons on the search row, to
+  its right. With `filters` they keep their own row below.
+- The switch sits after the column configuration and is hidden by CSS from 640px, where the table
+  layout is used anyway. A table without a top bar gets no switch. With a custom `renderTopbar`,
+  place the `viewToggle` element yourself.
+- In table view, the actions column is a normal column and the table scrolls horizontally.
+
+```tsx
+<SnowClientDataTable enableResponsive={false} {...props} />  {/* narrow screens start with the table */}
+```
+
+Styling hook: `.snow-view-toggle` (set `display: none` to remove the switch). Labels:
+`dataTable.showAsTable`, `dataTable.showAsCards`.
 
 ## License
 
